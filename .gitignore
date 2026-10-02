@@ -1,0 +1,5 @@
+# Generated. Run ./_build/build.sh to make them; Netlify does the same.
+/index.html
+/j*.html
+
+.DS_Store

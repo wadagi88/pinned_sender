@@ -1,0 +1,17 @@
+# The HTML is generated, so Netlify generates it — the repo holds the
+# generators, not their output. Pushing a change to _build/*.py is enough.
+#
+# build.sh ends by running lint.py, and lint.py exits non-zero when a design
+# law is broken. That makes the laws a deploy gate: a dead control or an
+# unbalanced tag fails the build instead of shipping.
+[build]
+  command = "./_build/build.sh"
+  publish = "."
+
+[build.environment]
+  PYTHON_VERSION = "3.11"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

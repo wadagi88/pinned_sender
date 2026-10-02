@@ -1,0 +1,2576 @@
+/* ==========================================================================
+   Pinned Flow — Runner prototype
+   Design tokens sampled directly from the Figma export.
+   ========================================================================== */
+
+:root {
+  --brand:        #C2095A;
+  --brand-dark:   #A50749;
+  --brand-tint:   #F9E6EF;
+  --navy:         #1C3255;
+  --navy-soft:    #283A56;
+  --navy-muted:   #495B77;
+  --green:        #C0DB87;
+  --green-deep:   #8FBF3F;
+  --orange:       #E4955F;
+  --page:         #F8F8F8;
+  --card:         #FFFFFF;
+  --line:         #E8EBEE;
+  --line-strong:  #DEDEDE;
+  --chip:         #F1F3F5;
+  --ink:          #1C3255;
+  --ink-soft:     #6A6A6A;
+  --ink-faint:    #9AA3AE;
+  --info-tint:    #F5FBFD;
+  --info-line:    #CFE7F2;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  --screen-w: 412px;
+  --screen-h: 917px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/* Components set an explicit display, which otherwise beats the UA rule for
+   [hidden]. Scenario switching relies on hidden, so make it win. */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: "Poppins", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #E4E7EB;
+}
+
+/* --------------------------------------------------------------------------
+   Device shell — the phone frame the screen sits inside
+   -------------------------------------------------------------------------- */
+
+body.device {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 0;
+}
+
+.phone {
+  position: relative;
+  width: var(--screen-w);
+  height: var(--screen-h);
+  background: var(--page);
+  border-radius: 34px;
+  overflow: hidden;
+  box-shadow: 0 0 0 10px #10151C, 0 26px 70px rgba(0, 0, 0, .45);
+  display: flex;
+  flex-direction: column;
+}
+
+/* On a real phone, fill the viewport instead of drawing a frame. */
+@media (max-width: 520px) {
+  body.device { padding: 0; background: var(--page); }
+  .phone {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.screen {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+
+/* --------------------------------------------------------------------------
+   Status bar
+   -------------------------------------------------------------------------- */
+
+.statusbar {
+  flex: none;
+  height: 44px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  color: var(--ink);
+  z-index: 5;
+}
+.statusbar .sb-icons { display: flex; align-items: center; gap: 5px; }
+.statusbar.on-dark { color: #fff; }
+.statusbar.on-dark svg [fill] { fill: #fff; }
+
+/* --------------------------------------------------------------------------
+   Typography
+   -------------------------------------------------------------------------- */
+
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.2px; }
+.h-xl   { font-size: 30px; line-height: 1.2; font-weight: 600; }
+.h-lg   { font-size: 26px; line-height: 1.25; font-weight: 600; }
+.h-md   { font-size: 22px; line-height: 1.3; font-weight: 600; }
+.h-sm   { font-size: 18px; line-height: 1.35; font-weight: 600; }
+.body   { font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.small  { font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.tiny   { font-size: 11.5px; line-height: 1.4; color: var(--ink-faint); }
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.pink   { color: var(--brand); }
+.green  { color: var(--green-deep); }
+.muted  { color: var(--ink-soft); }
+.bold   { font-weight: 600; }
+
+/* --------------------------------------------------------------------------
+   Layout helpers
+   -------------------------------------------------------------------------- */
+
+.pad     { padding-left: 16px; padding-right: 16px; }
+.stack   { display: flex; flex-direction: column; }
+.row     { display: flex; align-items: center; }
+.between { display: flex; align-items: center; justify-content: space-between; }
+.gap-4  { gap: 4px; }  .gap-6  { gap: 6px; }  .gap-8  { gap: 8px; }
+.gap-12 { gap: 12px; } .gap-16 { gap: 16px; } .gap-24 { gap: 24px; }
+.grow   { flex: 1; }
+.spacer { flex: 1 1 auto; min-height: 8px; }
+.center { text-align: center; }
+
+/* --------------------------------------------------------------------------
+   App bars
+   -------------------------------------------------------------------------- */
+
+.appbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px 16px;
+}
+.appbar .back {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border: 0; background: none; padding: 0;
+  cursor: pointer; color: inherit;
+}
+
+/* Dark navigation header used on the in-route screens */
+.navbar-dark {
+  flex: none;
+  background: var(--navy);
+  color: #fff;
+  padding: 0 16px 18px;
+}
+.navbar-dark .line1 {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; color: #D6DCE6;
+}
+.navbar-dark .line1 a { color: #fff; font-weight: 500; }
+.navbar-dark h1 { font-size: 24px; margin-top: 4px; color: #fff; }
+.navbar-dark .back { color: #fff; }
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-md);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .08s ease, filter .15s ease;
+}
+.btn:active { transform: scale(.985); filter: brightness(.95); }
+
+.btn-primary   { background: var(--brand); color: #fff; }
+.btn-secondary { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
+.btn-ghost     { background: var(--brand-tint); color: var(--brand); }
+.btn-dark      { background: var(--navy); color: #fff; }
+.btn-quiet     { background: #fff; color: var(--ink); border: 1px solid var(--line-strong); }
+.btn-green     { background: #25D366; color: #fff; }
+.btn:disabled, .btn.is-disabled { opacity: .45; pointer-events: none; }
+
+.btn-sm { min-height: 40px; font-size: 14px; border-radius: var(--r-sm); }
+
+/* A few glyphs carry large intrinsic sizes for use as hero art; inside a
+   button they must sit at label scale. */
+.btn i[data-icon="scan"] svg,
+.btn i[data-icon="idframe"] svg { width: 20px; height: 20px; }
+
+/* The fixed action area pinned to the bottom of a screen */
+.footer-cta {
+  flex: none;
+  padding: 12px 16px 22px;
+  background: transparent;
+}
+.footer-cta.on-card { background: #fff; border-top: 1px solid var(--line); }
+
+/* --------------------------------------------------------------------------
+   Cards, chips, list rows
+   -------------------------------------------------------------------------- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 16px;
+}
+.card-navy { background: var(--navy); color: #fff; border: 0; }
+.card-navy .body, .card-navy .small { color: #C6CEDA; }
+.card-tint { background: var(--brand-tint); border-color: #F0CFE0; }
+.card-info { background: var(--info-tint); border-color: var(--info-line); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: var(--chip);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.chip-pay {
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.chip-paid { background: #EAF3DA; color: #6E9B2A; font-weight: 600; }
+
+.listrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.listrow:last-child { border-bottom: 0; }
+.listrow .t { font-size: 16px; font-weight: 500; }
+.listrow .s { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+
+/* --------------------------------------------------------------------------
+   Job card — the repeating "Hurlingham → Kilimani Pod" unit
+   -------------------------------------------------------------------------- */
+
+.job {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 13px 13px 13px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.job:hover { border-color: #C9D2DC; box-shadow: 0 3px 12px rgba(28,50,85,.06); }
+.job .route {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+  font-size: 14.5px; font-weight: 500;
+}
+.job .route .arr { color: var(--ink-faint); }
+.job .dist { font-size: 13px; color: var(--brand); white-space: nowrap; }
+/* When the route wraps on a narrow phone, keep the distance on the first line. */
+.job > .between { align-items: flex-start; }
+.job .dist { padding-top: 2px; }
+@media (max-width: 400px) { .job .route { font-size: 13.5px; } }
+.job .meta { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.job .act  { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+.job .act .btn { flex: 1; }
+
+/* --------------------------------------------------------------------------
+   Engagement layer — scarcity, social proof and progress
+   These carry the Trigger / Reward parts of the loop, so they are deliberately
+   the loudest things on the card after the payout itself.
+   -------------------------------------------------------------------------- */
+
+/* Payout leads the card: it is the reason the runner is looking. */
+.job .price {
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--brand);
+  line-height: 1.1;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.badge-new    { background: #EAF3DA; color: #6E9B2A; }
+.badge-hot    { background: var(--brand-tint); color: var(--brand); }
+.badge-demand { background: #E8F4FA; color: #2E7FA8; }
+/* No surge/multiplier badge: the product has no demand pricing, so nothing
+   here may imply a variable rate. Badges describe demand, never price. */
+
+/* "3 riders viewing" — the scarcity cue that makes Accept feel urgent. */
+.viewing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #B4702E;
+  background: #FDF1E4;
+  border-radius: var(--r-pill);
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+
+/* Rotating "someone just earned" proof line. */
+.ticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, .08);
+}
+.ticker.on-light { background: #fff; border: 1px solid var(--line); }
+.ticker .av {
+  width: 34px; height: 34px; flex: none;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: #E5A93C;
+  display: grid; place-items: center;
+}
+.ticker .t { font-size: 13.5px; line-height: 1.35; }
+.ticker .s { font-size: 11.5px; opacity: .7; margin-top: 2px; }
+.ticker-item { display: none; }
+.ticker-item.is-on { display: block; animation: fadein .4s ease both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Trust numbers, shown as a pair of tiles. */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stats .tile {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px;
+  text-align: center;
+}
+.stats .tile b { display: block; font-size: 22px; color: var(--brand); font-weight: 600; }
+.stats .tile span { font-size: 12px; color: var(--ink-soft); }
+
+/* Earnings promise on the logged-out hero. */
+.promise {
+  background: var(--navy-muted);
+  border-radius: var(--r-md);
+  padding: 16px;
+}
+.promise .v { font-size: 30px; font-weight: 600; color: var(--green); line-height: 1.1; }
+.promise .v small { font-size: 14px; font-weight: 400; color: #C6CEDA; margin-left: 4px; }
+.promise .pills { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.promise .pills span { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #E2E7EE; }
+
+/* Today's running total. This is the Investment slot, and it is deliberately
+   filled with money already banked and a real payout time — never a bonus or
+   target the product does not actually offer. */
+.today {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green-deep);
+  border-radius: var(--r-md);
+  padding: 13px 14px;
+}
+.today .v { font-size: 21px; font-weight: 600; line-height: 1.15; }
+
+/* Weekly earnings chart. Bars are the payoff surface — runners open this page
+   more than any other, so the week's shape is worth showing, not just a list. */
+.chart { display: flex; align-items: flex-end; gap: 7px; height: 132px; }
+.chart .col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+}
+.chart .v { font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+.chart .bar {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--brand-tint);
+}
+.chart .d { font-size: 11px; color: var(--ink-faint); }
+.chart .col.is-today .bar { background: var(--brand); }
+.chart .col.is-today .v { color: var(--brand); font-weight: 600; }
+.chart .col.is-today .d { color: var(--brand); font-weight: 600; }
+.chart .col.is-best .bar { background: var(--green-deep); }
+.chart .col.is-future .bar { background: repeating-linear-gradient(45deg, #EFEFEF, #EFEFEF 3px, #F8F8F8 3px, #F8F8F8 6px); }
+
+/* Delta pill — "+18% vs last week". */
+.delta {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background: #EAF3DA;
+  color: #6E9B2A;
+}
+.delta.is-down { background: #FDECEF; color: #C2095A; }
+
+/* Lifetime totals strip. */
+.totals { display: flex; }
+.totals > div { flex: 1; text-align: center; padding: 0 6px; }
+.totals > div + div { border-left: 1px solid var(--line); }
+.totals b { display: block; font-size: 18px; font-weight: 600; }
+.totals span { font-size: 11.5px; color: var(--ink-soft); }
+
+/* Compact account list: one line per row, icon instead of a description. */
+.menu { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.menu a {
+  display: flex; align-items: center; gap: 13px;
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--line);
+  color: inherit; text-decoration: none;
+  font-size: 15.5px;
+}
+.menu a:last-child { border-bottom: 0; }
+.menu a .ico-slot {
+  width: 32px; height: 32px; flex: none;
+  border-radius: var(--r-sm);
+  background: var(--brand-tint);
+  color: var(--brand);
+  display: grid; place-items: center;
+}
+/* Icons carry their own intrinsic widths, so normalise them inside the slot. */
+.menu a .ico-slot svg { width: 18px; height: 18px; }
+.menu a .chev { margin-left: auto; color: var(--ink-faint); }
+
+/* Vehicle chip in the runner header. */
+.vehicle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, .12);
+  font-size: 12.5px;
+  color: #E2E7EE;
+}
+
+/* Sticky call to action that rides above the fold as the page scrolls. */
+.sticky-cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--page) 68%, rgba(248, 248, 248, 0));
+  transition: opacity .18s ease, transform .18s ease;
+}
+/* Stays out of the way while the primary CTA is still on screen. */
+.sticky-cta.is-idle { opacity: 0; transform: translateY(10px); pointer-events: none; }
+
+/* Empty-state building blocks. */
+.empty-hero {
+  text-align: center;
+  padding: 22px 16px 18px;
+}
+.empty-hero .glyph {
+  width: 62px; height: 62px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--brand);
+  display: grid; place-items: center;
+}
+.host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.host:last-child { border-bottom: 0; }
+.host .dot {
+  width: 34px; height: 34px; flex: none;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--brand);
+  display: grid; place-items: center;
+}
+.host .n { font-size: 14.5px; font-weight: 500; }
+.host .m { font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
+
+/* Notify-me row: the opt-in that turns this dead end into a future trigger. */
+.switch {
+  position: relative;
+  width: 46px; height: 27px; flex: none;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+  border: 0; cursor: pointer;
+  transition: background .18s ease;
+}
+.switch::after {
+  content: "";
+  position: absolute; top: 3px; left: 3px;
+  width: 21px; height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .18s ease;
+}
+.switch.is-on { background: var(--green-deep); }
+.switch.is-on::after { transform: translateX(19px); }
+
+/* --------------------------------------------------------------------------
+   Job execution model
+   One step list, three states: previewed before accepting, live while running,
+   and completed behind you. Runners are in a hurry and many are new to the
+   app, so every step names an action and a place in plain words.
+   -------------------------------------------------------------------------- */
+
+/* The single most important thing right now. Never more than one per screen. */
+.next {
+  background: var(--navy);
+  color: #fff;
+  border-radius: var(--r-md);
+  padding: 16px;
+}
+.next .k {
+  font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--green);
+}
+.next .what { font-size: 20px; font-weight: 600; line-height: 1.25; margin-top: 6px; }
+.next .where { font-size: 13.5px; color: #C6CEDA; margin-top: 4px; }
+.next .figs { display: flex; gap: 18px; margin-top: 12px; }
+.next .figs div b { display: block; font-size: 18px; font-weight: 600; }
+.next .figs div span { font-size: 11px; color: #C6CEDA; }
+
+/* Execution steps. */
+.steplist { margin: 0; padding: 0; list-style: none; }
+.steplist li {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.steplist li:last-child { border-bottom: 0; }
+.steplist .mark {
+  width: 26px; height: 26px; flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; color: var(--ink-faint);
+  background: #fff;
+}
+.steplist .t { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.steplist .s { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+.steplist .r { margin-left: auto; text-align: right; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; padding-left: 8px; }
+
+.steplist li.is-done .mark { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+.steplist li.is-done .t { color: var(--ink-soft); }
+.steplist li.is-now .mark { background: var(--brand); border-color: var(--brand); color: #fff; }
+.steplist li.is-now .t { color: var(--brand); font-weight: 600; }
+.steplist li.is-now .r { color: var(--brand); font-weight: 600; }
+.steplist li.is-todo { opacity: .6; }
+
+/* Travel steps are circles; the two points where something actually happens —
+   collecting and handing over — are rounded squares. A non-verbal cue, so it
+   reads without depending on literacy. */
+.steplist li.is-action .mark { border-radius: 8px; }
+.steplist li.is-action.is-todo .mark { border-color: var(--brand); color: var(--brand); }
+
+/* Where the runner is right now. Showing we know their position is what makes
+   the next instruction feel like guidance rather than a list. */
+.youare {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 12.5px; color: var(--ink-soft);
+  padding: 8px 11px;
+  background: #EAF2F8;
+  border-radius: var(--r-sm);
+}
+.youare .dot {
+  width: 9px; height: 9px; flex: none;
+  border-radius: 50%;
+  background: #2E7FA8;
+  box-shadow: 0 0 0 3px rgba(46, 127, 168, .22);
+}
+.youare b { color: var(--ink); font-weight: 600; }
+
+/* Instructional list — the "how", not the "what". Used before accepting so a
+   first-time runner knows how the job is actually done. */
+.howto { margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.howto li {
+  position: relative;
+  padding: 0 0 15px 34px;
+  counter-increment: how;
+}
+.howto li:last-child { padding-bottom: 0; }
+.howto li::before {
+  content: counter(how);
+  position: absolute; left: 0; top: 0;
+  width: 23px; height: 23px;
+  border-radius: 50%;
+  background: var(--brand); color: #fff;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 600;
+}
+.howto li::after {
+  content: "";
+  position: absolute; left: 11px; top: 27px; bottom: 4px;
+  border-left: 2px dotted #E3C8D8;
+}
+.howto li:last-child::after { display: none; }
+.howto .t { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.howto .d { font-size: 13px; color: var(--ink-soft); line-height: 1.45; margin-top: 3px; }
+
+/* The runner's own ID, called out inside a sentence. The host asks for it, so
+   it has to be findable at a glance rather than remembered. */
+.idchip {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--r-sm);
+  background: var(--navy);
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.idchip small { font-size: .72em; font-weight: 400; opacity: .75; }
+
+/* Place: venue name over street. The street is what they navigate to, so it
+   never truncates. When a road cannot be resolved, the area stands alone —
+   "Unknown road" must never reach the screen. */
+.place .n { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.place .a { font-size: 13px; color: var(--ink-soft); line-height: 1.35; margin-top: 2px; }
+.place .tag {
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-faint); margin-bottom: 3px;
+}
+
+/* Labelled figures — an unlabelled distance gets read as the wrong one. */
+.metrics { display: flex; gap: 8px; }
+.metrics .m {
+  flex: 1;
+  background: var(--chip);
+  border-radius: var(--r-sm);
+  padding: 9px 10px;
+  min-width: 0;
+}
+.metrics .m b { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.2; }
+.metrics .m span {
+  display: block;
+  font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-soft); margin-top: 3px;
+}
+
+/* Time pressure, shown only when it is real. */
+.expiry {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: var(--r-pill);
+  background: #FDF1E4; color: #B4702E;
+  font-size: 11.5px; font-weight: 600;
+}
+
+/* Compact job card. Density matters more than completeness here: the list's
+   job is to let a runner compare several jobs at a glance, not to explain one.
+   Detail belongs on the job screen behind it. */
+.jobc {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 11px 13px;
+  margin-bottom: 9px;
+  cursor: pointer;
+}
+.jobc:active { border-color: var(--brand); }
+.jobc .pay { font-size: 19px; font-weight: 600; color: var(--brand); line-height: 1.1; }
+.jobc .leg { font-size: 14px; font-weight: 500; margin-top: 7px; line-height: 1.3; }
+.jobc .leg .arr { color: var(--ink-faint); font-weight: 400; }
+.jobc .roads {
+  font-size: 12px; color: var(--ink-soft); margin-top: 2px; line-height: 1.35;
+}
+.jobc .foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 9px; padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.jobc .facts { font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
+.jobc .facts b { color: var(--ink); font-weight: 600; }
+.jobc .go {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 13.5px; font-weight: 600; color: var(--brand); white-space: nowrap;
+}
+
+/* Reveal — detail on demand, so the default screen stays short. Native
+   details/summary, so it needs no script and stays keyboard accessible. */
+.reveal {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+}
+.reveal > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 13px 14px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14.5px; font-weight: 500;
+}
+.reveal > summary::-webkit-details-marker { display: none; }
+.reveal > summary .eye { color: var(--brand); display: flex; }
+.reveal > summary .chev {
+  margin-left: auto; color: var(--ink-faint);
+  transition: transform .18s ease; display: flex;
+}
+.reveal[open] > summary .chev { transform: rotate(90deg); }
+.reveal .inner { padding: 0 14px 14px; }
+
+/* Inline code reveal on a step row. */
+.codechip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 11px;
+  border: 1px solid #EBC6DB; border-radius: var(--r-sm);
+  background: #fff; color: var(--brand);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Reporting a problem
+   A report is only useful to support if it arrives with evidence, so the form
+   collects location, photos and intent rather than just a category.
+   -------------------------------------------------------------------------- */
+
+.problem {
+  display: flex; align-items: center; gap: 13px;
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 9px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.problem:active { border-color: var(--brand); }
+.problem .ic {
+  width: 40px; height: 40px; flex: none;
+  border-radius: var(--r-sm);
+  background: var(--chip);
+  color: var(--ink-soft);
+  display: grid; place-items: center;
+}
+.problem .t { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.problem .s { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+.problem .chev { margin-left: auto; color: var(--ink-faint); }
+
+/* Anything with a safety dimension is separated from the routine list. */
+.problem.is-urgent { border-color: #F0B9B9; background: #FEF6F6; }
+.problem.is-urgent .ic { background: #FBE3E3; color: #C0392B; }
+.problem.is-urgent .t { color: #C0392B; }
+
+/* Location is attached without being asked for — the runner is in a hurry. */
+.gpsbox {
+  display: flex; align-items: center; gap: 11px;
+  padding: 12px;
+  border: 1px solid var(--info-line);
+  background: var(--info-tint);
+  border-radius: var(--r-md);
+}
+.gpsbox .ic { color: #2E7FA8; flex: none; display: flex; }
+.gpsbox .t { font-size: 13.5px; font-weight: 500; }
+.gpsbox .s { font-size: 12px; color: #6E8AA6; margin-top: 1px; }
+
+/* Photo evidence. */
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.photos button {
+  aspect-ratio: 1;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  display: grid; place-items: center; gap: 5px;
+  color: var(--ink-faint);
+  font-family: inherit; font-size: 11px;
+  cursor: pointer;
+}
+.photos button.is-set {
+  border-style: solid;
+  border-color: var(--green-deep);
+  background: #F3F9EA;
+  color: var(--green-deep);
+}
+
+textarea.field {
+  height: auto;
+  min-height: 86px;
+  padding: 12px 14px;
+  line-height: 1.45;
+  resize: none;
+}
+
+/* What the runner wants to happen — the single most useful field for support. */
+.wants { display: flex; flex-direction: column; gap: 9px; }
+.wants label {
+  display: flex; align-items: center; gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.wants label input { accent-color: var(--brand); width: 18px; height: 18px; flex: none; }
+.wants label:has(input:checked) {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  font-weight: 500;
+}
+
+/* Compact progress strip for the navigation sheet — what is already behind. */
+.behind {
+  display: flex; align-items: center; gap: 10px;
+  background: #F1F5F9; border-radius: var(--r-sm); padding: 9px 11px;
+}
+.behind .bar { flex: 1; height: 5px; border-radius: 3px; background: #DDE3EA; overflow: hidden; }
+.behind .bar > i { display: block; height: 100%; background: var(--green-deep); }
+.behind .lbl { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+
+/* --------------------------------------------------------------------------
+   Payment gates at the door
+   A vhost can attach a trip fee and a goods payment to a job. Neither is ever
+   handled by the runner — they only witness them — but both can hold the
+   handover code shut, so the runner has to see their state coming.
+   -------------------------------------------------------------------------- */
+
+.gate {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+}
+.gate + .gate { margin-top: 9px; }
+.gate .ic {
+  width: 34px; height: 34px; flex: none;
+  border-radius: var(--r-sm);
+  display: grid; place-items: center;
+  background: var(--chip); color: var(--ink-soft);
+}
+.gate .k { font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.gate .v { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; margin-top: 2px; }
+.gate .st { margin-left: auto; font-size: 11.5px; font-weight: 600; white-space: nowrap; padding-top: 2px; }
+
+.gate.is-open  { border-color: #F1CE97; background: #FCF1E0; }
+.gate.is-open .ic { background: #F6DFBC; color: #B4702E; }
+.gate.is-open .st { color: #B4702E; }
+
+.gate.is-clear { border-color: #CFE7D3; background: #EAF6EE; }
+.gate.is-clear .ic { background: #D5EDDC; color: #1F8A3E; }
+.gate.is-clear .st { color: #1F8A3E; }
+
+/* The standing rule, shown wherever money is discussed. */
+.nocash {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 12px; margin-top: 10px;
+  border-radius: var(--r-sm);
+  background: #FDECEF; border: 1px solid #F3C9D5;
+  font-size: 12.5px; line-height: 1.4; color: #A80B50; font-weight: 500;
+}
+
+/* Waiting on the host to release the code. */
+.awaiting { text-align: center; padding: 6px 0 2px; }
+.awaiting .ring {
+  width: 42px; height: 42px; margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--brand);
+  animation: gate-spin 1s linear infinite;
+}
+@keyframes gate-spin { to { transform: rotate(360deg); } }
+
+/* Flag on a job card in the list: this job has something owed at the door. */
+.flag {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 22px; padding: 0 9px;
+  border-radius: var(--r-pill);
+  background: #FCF1E0; color: #B4702E;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+
+/* Compact gate summary used on the active-job card. */
+.gaterow {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px; padding: 7px 0;
+}
+.gaterow + .gaterow { border-top: 1px solid var(--line); }
+.gaterow .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.gaterow .dot.open  { background: #E4955F; }
+.gaterow .dot.clear { background: var(--green-deep); }
+.gaterow .lbl { color: var(--ink); font-weight: 500; }
+.gaterow .val { margin-left: auto; color: var(--ink-soft); }
+
+/* Scenario chip + picker — prototype chrome, deliberately dark so it never
+   reads as app UI. Mirrors the index button on the opposite corner. */
+.scen-chip {
+  position: fixed;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 200;
+  max-width: 92px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(16, 23, 34, .82);
+  color: #fff;
+  font-family: inherit; font-size: 10.5px; line-height: 1.3;
+  text-align: left; cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.scen-chip b { color: var(--green); font-weight: 600; }
+
+.scen-picker .panel {
+  background: #fff; border-radius: 18px 18px 0 0; padding: 16px 16px 26px;
+}
+.scen-opts { display: flex; flex-direction: column; gap: 8px; }
+.scen-opts button {
+  padding: 13px 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong); background: #fff;
+  font-family: inherit; font-size: 14.5px; color: var(--ink);
+  text-align: left; cursor: pointer;
+}
+.scen-opts button.is-on {
+  border-color: var(--brand); background: var(--brand-tint);
+  color: var(--brand); font-weight: 600;
+}
+.scen-goods {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  margin-top: 12px; padding: 12px 14px;
+  border-radius: var(--r-sm); border: 1px solid var(--line-strong);
+  background: #fff; font-family: inherit; font-size: 14px;
+  color: var(--ink); text-align: left; cursor: pointer;
+}
+.scen-goods.is-on { border-color: var(--brand); background: var(--brand-tint); font-weight: 500; }
+.scen-goods .switch { flex: none; }
+
+/* Critical alert — used where a runner must not miss the condition. */
+.alert-strip {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 13px;
+  border-radius: var(--r-md);
+  background: #FCF1E0;
+  border: 1px solid #E9B872;
+  border-left: 4px solid #E4955F;
+}
+.alert-strip .ic { color: #B4702E; flex: none; display: flex; padding-top: 1px; }
+.alert-strip .t { font-size: 14px; font-weight: 600; color: #8A5A12; line-height: 1.3; }
+.alert-strip .s { font-size: 12.5px; color: #8A5A12; line-height: 1.45; margin-top: 3px; opacity: .9; }
+
+/* --------------------------------------------------------------------------
+   Route / stop timeline
+   -------------------------------------------------------------------------- */
+
+.stops { position: relative; }
+.stop {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 18px;
+  position: relative;
+}
+.stop:last-child { padding-bottom: 0; }
+.stop .pin {
+  flex: none;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--brand-tint);
+  z-index: 1;
+}
+.stop.is-active .pin { background: var(--brand); }
+.stop.is-done .pin  { background: var(--chip); }
+.stop::before {
+  content: "";
+  position: absolute;
+  left: 15px; top: 30px; bottom: 2px;
+  border-left: 2px dashed #D3DAE3;
+}
+.stop:last-child::before { display: none; }
+.stop .name { font-size: 15px; font-weight: 500; }
+.stop.is-active .name { color: var(--brand); }
+.stop .sub  { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin-top: 2px; }
+.stop .addr { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); text-align: right; }
+.stop .eta  { font-size: 11.5px; color: var(--brand); text-align: right; margin-top: 3px; letter-spacing: .04em; }
+.stop.is-done .name, .stop.is-done .sub { color: var(--ink-faint); }
+
+/* --------------------------------------------------------------------------
+   Progress bar
+   -------------------------------------------------------------------------- */
+
+.progress {
+  height: 3px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress > i { display: block; height: 100%; background: var(--brand); border-radius: 2px; }
+
+/* Stepper used in the 3-step signup */
+.stepper { display: flex; gap: 8px; margin: 14px 0 4px; }
+.stepper > i { flex: 1; height: 3px; background: var(--line-strong); border-radius: 2px; }
+.stepper > i.on { background: var(--brand); }
+
+/* --------------------------------------------------------------------------
+   Form controls
+   -------------------------------------------------------------------------- */
+
+.label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.field {
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+.field::placeholder { color: var(--ink-faint); }
+.field:focus { outline: 2px solid var(--brand); outline-offset: -1px; border-color: var(--brand); }
+
+.field-phone { display: flex; align-items: stretch; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: #fff; overflow: hidden; }
+.field-phone .flag { display: flex; align-items: center; gap: 6px; padding: 0 12px; border-right: 1px solid var(--line); font-size: 15px; }
+.field-phone input { flex: 1; border: 0; height: 50px; padding: 0 12px; font-family: inherit; font-size: 15px; background: none; }
+.field-phone input:focus { outline: none; }
+.field-phone:focus-within { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+
+.hint { display: flex; align-items: flex-start; gap: 6px; margin-top: 7px; font-size: 12.5px; color: #6E8AA6; }
+
+/* OTP / pin boxes */
+.otp { display: flex; gap: 9px; justify-content: space-between; }
+.otp input {
+  width: 100%;
+  aspect-ratio: 1 / 1.06;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  text-align: center;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.otp input:focus { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 1.5px var(--brand); }
+.otp.compact input { font-size: 17px; }
+.otp.tinted input { border-color: #EBC6DB; background: #fff; }
+
+/* Segmented selector (transport mode, payout time) */
+.segments { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.segment {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 50px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.segment.is-on { background: var(--brand-tint); border-color: var(--brand); color: var(--brand); font-weight: 500; }
+
+.times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.times .segment { background: var(--chip); border: 0; color: var(--ink-soft); }
+.times .segment.is-on { background: var(--brand); color: #fff; font-weight: 500; }
+
+/* Upload tiles (ID photo capture) */
+.upload {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  height: 160px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+.upload.is-done { border-color: var(--green-deep); background: #FAFDF4; }
+
+/* --------------------------------------------------------------------------
+   Map surfaces
+   -------------------------------------------------------------------------- */
+
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  overflow: hidden;
+  background: url("img/map-nav.png") center top / cover no-repeat, #EFEFEF;
+}
+/* The SVG map replaces the static screenshot wherever it is rendered. */
+.map[data-map] { background: #E9E9E4; }
+.map .mapcanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map .mapnote {
+  position: absolute; left: 10px; bottom: 8px;
+  font-size: 9.5px; color: #7C7C76;
+  background: rgba(255,255,255,.72);
+  padding: 2px 7px; border-radius: 4px;
+}
+.map-onboard {
+  flex: none;
+  height: 423px;
+  background: url("img/map-onboard.png") center / cover no-repeat;
+}
+.map-faint {
+  background: url("img/map-nav.png") center / cover no-repeat, #F3F3F3;
+  position: relative;
+}
+.map-faint::after { content: ""; position: absolute; inset: 0; background: rgba(248,248,248,.82); }
+.map-faint > * { position: relative; z-index: 1; }
+
+/* Floating turn-by-turn instruction card */
+.turncard {
+  position: absolute;
+  left: 12px; right: 12px; top: 12px;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--navy);
+  border: 1.5px solid var(--brand);
+  border-radius: var(--r-md);
+  padding: 13px 16px;
+  color: #fff;
+  z-index: 3;
+}
+.turncard .glyph { width: 38px; height: 38px; border-radius: var(--r-sm); background: #fff; display: grid; place-items: center; flex: none; }
+.turncard .t { font-size: 17px; font-weight: 500; }
+.turncard .s { font-size: 13px; color: #C6CEDA; }
+
+/* Bottom route sheet on nav screens */
+.sheet {
+  flex: none;
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 24px rgba(28,50,85,.10);
+  padding: 8px 16px 16px;
+  max-height: 58%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sheet::-webkit-scrollbar { display: none; }
+.sheet .grab { width: 44px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 4px auto 12px; }
+
+/* --------------------------------------------------------------------------
+   Dashboard header (navy identity block)
+   -------------------------------------------------------------------------- */
+
+.idcard {
+  flex: none;
+  background: var(--navy);
+  color: #fff;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.idcard .nm  { font-size: 14px; color: #C6CEDA; }
+.idcard .num { font-size: 27px; font-weight: 600; letter-spacing: .5px; }
+.idcard .num small { font-size: 13px; font-weight: 400; color: #C6CEDA; margin-left: 4px; }
+.idcard .pay { font-size: 13.5px; color: var(--green); margin-top: 2px; }
+.idcard .qrbtn { background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* --------------------------------------------------------------------------
+   Bottom tab bar
+   -------------------------------------------------------------------------- */
+
+.tabbar {
+  position: absolute;
+  left: 50%; bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: #fff;
+  border-radius: var(--r-pill);
+  box-shadow: 0 6px 22px rgba(28,50,85,.16);
+  z-index: 20;
+}
+.tabbar a {
+  display: flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 18px;
+  border-radius: var(--r-pill);
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 14.5px;
+}
+.tabbar a.is-on { background: var(--brand); color: #fff; }
+/* Reserve room so content can scroll clear of the floating bar */
+.has-tabbar { padding-bottom: 92px; }
+
+/* --------------------------------------------------------------------------
+   Overlays — modals, sheets, scrims
+   -------------------------------------------------------------------------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.overlay.is-open { display: flex; }
+.overlay .scrim { position: absolute; inset: 0; background: rgba(20,28,40,.62); }
+.overlay .panel { position: relative; width: 100%; z-index: 1; animation: pop .22s ease both; }
+.overlay.bottom { align-items: flex-end; padding: 0; }
+.overlay.bottom .panel { animation: slideup .26s cubic-bezier(.2,.8,.3,1) both; }
+
+@keyframes pop    { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes slideup{ from { transform: translateY(100%); }        to { transform: none; } }
+
+.overlay .closebar {
+  position: absolute; top: 14px; right: 16px; z-index: 2;
+}
+.overlay .closebtn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 14px 0 10px;
+  border: 0; border-radius: var(--r-sm);
+  background: #fff; color: var(--ink);
+  font-family: inherit; font-size: 15px; cursor: pointer;
+}
+
+.modal-card {
+  background: #fff;
+  border-radius: var(--r-lg);
+  padding: 26px 22px;
+  text-align: center;
+}
+/* Lead glyphs read at display size inside a modal or success card */
+.modal-card > i[data-icon] svg,
+.modal-card > span > i[data-icon] svg,
+.card-navy.center > i[data-icon] svg { width: 44px; height: auto; }
+
+/* --------------------------------------------------------------------------
+   Banners
+   -------------------------------------------------------------------------- */
+
+.banner { flex: none; padding: 16px; color: #fff; }
+.banner .k { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.banner h1 { font-size: 24px; margin-top: 4px; }
+.banner-navy   { background: var(--navy); }
+.banner-orange { background: var(--orange); }
+.banner-green  { background: var(--green); color: var(--navy); }
+.banner-green .k { opacity: .7; }
+
+/* Earnings hero strip */
+.hero-money {
+  flex: none;
+  background: var(--navy);
+  color: #fff;
+  padding: 16px;
+}
+.hero-money .k { font-size: 13px; color: #C6CEDA; }
+.hero-money .v { font-size: 32px; font-weight: 600; line-height: 1.15; }
+.hero-money .s { font-size: 13px; color: #C6CEDA; }
+.hero-money a  { color: #fff; font-size: 14px; }
+
+/* Big payout / earning callout */
+.payout-card {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--navy);
+  border-radius: var(--r-md);
+  padding: 18px;
+  color: #fff;
+}
+.payout-card .v { font-size: 26px; font-weight: 600; }
+.payout-card .s { font-size: 13.5px; color: #C6CEDA; margin-top: 2px; }
+
+/* --------------------------------------------------------------------------
+   Index / flow map page (not part of the prototype UI itself)
+   -------------------------------------------------------------------------- */
+
+body.index {
+  background: #101722;
+  color: #E8EBEE;
+  padding: 48px 32px 80px;
+  font-size: 15px;
+}
+.index-wrap { max-width: 1080px; margin: 0 auto; }
+.index h1 { font-size: 30px; color: #fff; }
+.index .lede { color: #93A1B4; margin: 10px 0 34px; max-width: 62ch; line-height: 1.6; }
+.index h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 34px 0 14px; }
+.index .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.index .grid a {
+  display: block;
+  padding: 14px 16px;
+  background: #18212F;
+  border: 1px solid #26313F;
+  border-radius: var(--r-sm);
+  color: #E8EBEE;
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.index .grid a:hover { background: #1E2A3A; border-color: var(--brand); }
+.index .grid a b { display: block; font-weight: 500; }
+.index .grid a span { display: block; font-size: 12.5px; color: #8493A6; margin-top: 3px; }
+.index code { background: #18212F; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #C0DB87; }
+
+/* --------------------------------------------------------------------------
+   Prototype affordances (not part of the design)
+   -------------------------------------------------------------------------- */
+
+/* Press "h" to reveal every tappable target on the screen. */
+body.show-hotspots a[href], body.show-hotspots [data-go], body.show-hotspots button {
+  outline: 2px dashed rgba(194, 9, 90, .85);
+  outline-offset: 1px;
+  background-color: rgba(194, 9, 90, .07);
+}
+
+.proto-bar {
+  position: fixed;
+  left: 50%; bottom: 14px;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 16px;
+  background: rgba(16, 23, 34, .92);
+  border: 1px solid #2A3646;
+  border-radius: var(--r-pill);
+  color: #9FB0C4;
+  font-size: 12.5px;
+  z-index: 200;
+  backdrop-filter: blur(6px);
+}
+.proto-bar a { color: #E8EBEE; text-decoration: none; }
+.proto-bar a:hover { color: var(--brand); }
+.proto-bar kbd {
+  background: #26313F; border-radius: 4px; padding: 1px 6px;
+  font-family: inherit; font-size: 11.5px; color: #C0DB87;
+}
+/* On a phone the keyboard shortcuts are unreachable, so the bar is replaced by
+   a single discreet button back to the screen index. It sits to the right of
+   the (centred) tab bar so the two never collide. */
+/* Prototype-only stepper. In the real app the arrival is detected by GPS, so
+   this must never look like app UI — it is deliberately dark chrome sitting on
+   the map, purely so each state can be stepped through by hand. */
+.proto-step {
+  position: absolute;
+  top: 12px; right: 12px;
+  z-index: 30;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: rgba(16, 23, 34, .8);
+  color: #fff;
+  font-family: inherit;
+  font-size: 11.5px;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, .18);
+  backdrop-filter: blur(6px);
+}
+.proto-step:active { background: rgba(16, 23, 34, .95); }
+
+.proto-home { display: none; }
+@media (max-width: 520px) {
+  .proto-bar { display: none; }
+  /* Pinned to the right edge at mid-height: the one band that stays clear of
+     the bottom CTA, the tab bar and the home-indicator zone on every screen. */
+  .proto-home {
+    position: fixed;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: rgba(16, 23, 34, .5);
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    z-index: 200;
+    backdrop-filter: blur(6px);
+  }
+  .proto-home:active { background: rgba(16, 23, 34, .9); }
+}
+
+/* Screen-to-screen transition — applied to the whole device so it also covers
+   nav screens, which have no .screen wrapper. */
+@keyframes screen-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.phone { animation: screen-in .22s ease both; }
+
+/* ==========================================================================
+   Sender additions — PinnedFlow sender prototype
+   Everything above is shared with the runner prototype and is untouched, so
+   the two surfaces stay one family. What follows is only what the sender
+   flow needs and the runner flow never did.
+   ========================================================================== */
+
+/* --- the send wizard header ---------------------------------------------- */
+.wizhead { flex: none; background: var(--navy); color: #fff; padding: 12px 16px 13px; }
+.wizhead .wt { display: flex; align-items: center; gap: 9px; }
+.wizhead h1 { margin: 0; font-size: 19px; font-weight: 600; }
+.modebadge {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
+  border-radius: var(--r-pill); background: rgba(255,255,255,.12);
+  font-size: 11.5px; font-weight: 500; color: #E2E7EE; white-space: nowrap;
+}
+.crumbs { display: flex; gap: 6px; margin-top: 11px; }
+.crumb {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  border-radius: var(--r-pill); background: rgba(255,255,255,.06);
+  font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.55);
+}
+.crumb.is-done { background: rgba(255,255,255,.10); color: var(--green); }
+.crumb.is-on   { background: var(--brand); color: #fff; }
+.crumb .ico { display: inline-flex; }
+
+/* --- route summary carried down the wizard -------------------------------- */
+.routecard { background: var(--brand-tint); border-radius: var(--r-md); padding: 12px 13px; }
+.routecard .leg { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.routecard .leg b { font-weight: 600; }
+.routecard .rail { width: 1px; height: 12px; margin: 3px 0 3px 7px; background: #D9AFC6; }
+.routecard .meta { margin-top: 8px; font-size: 12px; color: #8A5B74; }
+
+/* --- the two-way end pickers: a Pod, or an address ------------------------ */
+.ends { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.end {
+  display: flex; align-items: center; justify-content: center; height: 44px;
+  padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  background: #fff; font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--ink-soft); cursor: pointer; text-align: center;
+}
+.end.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.on-dark .end { background: transparent; border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.75); }
+.on-dark .end.is-on { background: #fff; border-color: #fff; color: var(--ink); }
+
+/* --- live bay availability at a Pod --------------------------------------- */
+.bays { display: flex; gap: 6px; }
+.bay {
+  flex: 1; padding: 7px 4px; border-radius: var(--r-sm); text-align: center;
+  background: #fff; border: 1px solid var(--line);
+}
+.bay b { display: block; font-size: 13px; font-weight: 600; }
+.bay span { display: block; font-size: 10.5px; color: var(--green-deep); }
+.bay.is-full { background: var(--chip); border-color: var(--line); }
+.bay.is-full b, .bay.is-full span { color: var(--ink-faint); }
+.on-dark .bay { background: rgba(255,255,255,.10); border-color: transparent; color: #fff; }
+.on-dark .bay span { color: var(--green); }
+.on-dark .bay.is-full { background: rgba(255,255,255,.05); }
+.on-dark .bay.is-full b, .on-dark .bay.is-full span { color: rgba(255,255,255,.35); }
+
+/* --- the live line: runners near the origin ------------------------------- */
+.liveline {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  border-radius: var(--r-sm); background: var(--navy);
+  font-size: 12.5px; font-weight: 500; color: #fff;
+}
+.liveline.on-light { background: var(--navy); }
+.liveline b { color: var(--green); font-weight: 600; }
+.pulse { position: relative; display: flex; width: 8px; height: 8px; flex: none; }
+.pulse i, .pulse em { position: absolute; inset: 0; border-radius: 50%; background: var(--green); }
+.pulse i { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+  .pulse i { animation: pf-ping 1.9s cubic-bezier(0,0,.2,1) infinite; }
+}
+@keyframes pf-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+/* --- size and speed ------------------------------------------------------- */
+.sizes { display: flex; gap: 7px; }
+.size {
+  flex: 1; padding: 10px 4px; border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-sm); background: #fff; font-family: inherit;
+  cursor: pointer; text-align: center;
+}
+.size b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.size span { display: block; margin-top: 1px; font-size: 10px; color: var(--ink-soft); }
+.size.is-on { border-color: var(--brand); background: var(--brand-tint); }
+.size.is-on b { color: var(--brand-dark); }
+.size:disabled { background: var(--chip); border-color: var(--line); cursor: not-allowed; }
+.size:disabled b, .size:disabled span { color: var(--ink-faint); }
+
+.speeds { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.speed {
+  padding: 11px 12px; border: 1.5px solid var(--line-strong); border-radius: var(--r-sm);
+  background: #fff; font-family: inherit; text-align: left; cursor: pointer;
+}
+.speed.is-on { border-color: var(--brand); background: var(--brand-tint); }
+.speed b { display: block; font-size: 14px; font-weight: 600; }
+.speed .when { font-size: 11px; color: var(--ink-soft); }
+.speed .amt { font-size: 14px; font-weight: 600; color: var(--brand); }
+.speed .mult { display: block; margin-top: 5px; font-size: 10px; font-weight: 500; color: var(--ink-soft); }
+
+/* --- codes: the four of them, and the one that gets held ------------------ */
+.codebox { border-radius: var(--r-md); padding: 15px; text-align: center; border: 1px solid; }
+.codebox .kick {
+  font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+}
+.codebox .val { margin-top: 7px; font-size: 30px; font-weight: 600; letter-spacing: .2em; padding-left: .2em; }
+.codebox .note { margin-top: 9px; font-size: 11.5px; font-weight: 500; line-height: 1.45; }
+.codebox.gold  { background: #FEF7E6; border-color: #EAD79A; }
+.codebox.gold .kick, .codebox.gold .note { color: #8A6A12; }
+.codebox.gold .val { color: #7A5C0A; }
+.codebox.teal  { background: #E1F5EE; border-color: #A9D9C9; }
+.codebox.teal .kick, .codebox.teal .note, .codebox.teal .val { color: #0F6E56; }
+.codebox.held .val { filter: blur(9px); user-select: none; }
+
+/* --- the parcel journey timeline ------------------------------------------ */
+.journey { margin: 0; padding: 0; list-style: none; }
+.journey li { display: flex; gap: 11px; }
+.journey .dot { display: flex; flex-direction: column; align-items: center; width: 18px; flex: none; }
+.journey .dot i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.journey .rail { flex: 1; width: 2px; margin: 3px 0; background: var(--line); border-radius: 1px; }
+.journey .txt { padding-bottom: 14px; }
+.journey .txt b { display: block; font-size: 13.5px; font-weight: 500; }
+.journey .txt span { display: block; margin-top: 1px; font-size: 11.5px; color: var(--ink-soft); }
+.journey li:last-child .txt { padding-bottom: 0; }
+.journey .is-done i { background: var(--green-deep); border-color: var(--green-deep); }
+.journey .is-done .rail { background: var(--green-deep); }
+.journey .is-now i { background: var(--brand); border-color: var(--brand); box-shadow: inset 0 0 0 3px #fff; }
+.journey .is-now .txt b { font-weight: 600; }
+.journey .is-todo .txt b { color: var(--ink-soft); font-weight: 400; }
+
+/* --- a map drawn in place: Pods are fixed, runners move ------------------- */
+.svgmap { position: relative; flex: none; overflow: hidden; background: #F1EDE6; }
+.svgmap svg { display: block; }
+.svgmap .overtag {
+  position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 7px;
+  padding: 7px 12px; border-radius: var(--r-pill); background: var(--navy);
+  font-size: 11.5px; font-weight: 600; color: #fff;
+}
+.svgmap .floats { position: absolute; left: 14px; top: 14px; display: flex; gap: 8px; }
+.svgmap .floats.below { top: 56px; }
+.floatchip {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px;
+  border-radius: var(--r-pill); background: #fff; border: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 500; color: var(--ink); text-decoration: none;
+}
+.youare {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.youare .dot {
+  width: 18px; height: 18px; border: 3px solid var(--brand); border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 7px rgba(194,9,90,.15);
+}
+.youare span {
+  padding: 3px 9px; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--r-pill); font-size: 10.5px; font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rider-live { animation: pf-drift 4.5s ease-in-out infinite alternate; }
+}
+@keyframes pf-drift { from { transform: translate(0,0); } to { transform: translate(7px,-5px); } }
+
+/* --- work surfaces: business sender and parcel handler -------------------- */
+.tiles { display: flex; gap: 9px; }
+.tile {
+  flex: 1; padding: 12px 13px; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.tile .k { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.tile .v { margin-top: 5px; font-size: 23px; font-weight: 600; }
+.tile .s { margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
+.tile.navy { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tile.navy .k, .tile.navy .s { color: rgba(255,255,255,.7); }
+.tile.green { background: #EEF5D8; border-color: #DCE9BC; }
+.tile.green .k, .tile.green .s { color: #5B7A18; }
+.tile.green .v { color: #3F5A0F; }
+
+.needs {
+  display: flex; align-items: center; gap: 11px; padding: 12px 13px;
+  border-radius: var(--r-md); text-decoration: none;
+}
+.needs .grow b { display: block; font-size: 13.5px; font-weight: 600; }
+.needs .grow span { display: block; margin-top: 1px; font-size: 11.5px; }
+.needs .act {
+  padding: 7px 11px; background: #fff; border-radius: var(--r-sm);
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.needs.warn { background: #FFF6E6; color: #96600A; }
+.needs.bad  { background: #FDECEC; color: #B83030; }
+
+.netstrip {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border-radius: var(--r-md); background: var(--navy); color: #fff;
+  font-size: 12.5px; font-weight: 500; text-decoration: none;
+}
+.netstrip .sep { width: 1px; height: 15px; background: rgba(255,255,255,.18); }
+
+/* --- the batch manifest --------------------------------------------------- */
+.mrow { padding: 11px 13px; background: #fff; border-bottom: 1px solid var(--line); }
+.mrow .top { display: flex; align-items: center; gap: 10px; }
+.mrow .n {
+  display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: var(--r-sm); background: var(--chip); font-size: 11px; color: var(--ink-soft);
+}
+.mrow .who { flex: 1; font-size: 13.5px; font-weight: 600; }
+.mrow .amt { font-size: 13px; font-weight: 500; }
+.mrow .sub { margin: 5px 0 0 34px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.mrow .sub .where { font-size: 11.5px; color: var(--ink-soft); }
+.tagpill {
+  padding: 2px 7px; border-radius: var(--r-pill); background: var(--chip);
+  font-size: 10px; font-weight: 600; color: var(--ink-soft); white-space: nowrap;
+}
+.tagpill.ok  { background: #EEF5D8; color: #5B7A18; }
+.tagpill.bad { background: #FDECEC; color: #B83030; }
+.tagpill.warn{ background: #FFF6E6; color: #96600A; }
+
+/* --- status chips, one per app-facing state ------------------------------- */
+.st { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: var(--r-pill);
+      font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.st-transit  { background: #E8F0FD; color: #1D5FAA; }
+.st-collect  { background: #EEF5D8; color: #5B7A18; }
+.st-await    { background: #FFF6E6; color: #96600A; }
+.st-fail     { background: #FDECEC; color: #B83030; }
+.st-quiet    { background: var(--chip); color: var(--ink-soft); }
+
+/* --- parcels list --------------------------------------------------------- */
+.ptabs { display: flex; gap: 3px; margin: 0 16px 10px; padding: 4px; background: var(--chip); border-radius: var(--r-md); }
+.ptab { flex: 1; height: 40px; border: 0; border-radius: var(--r-sm); background: transparent;
+        font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
+.ptab.is-on { background: #fff; color: var(--ink); }
+.prow { padding: 13px 16px; background: #fff; border-bottom: 1px solid var(--line);
+        display: block; text-decoration: none; color: inherit; }
+.prow .top { display: flex; align-items: center; gap: 10px; }
+.prow .code { flex: 1; font-size: 15px; font-weight: 600; letter-spacing: .06em; }
+.prow .l1 { margin-top: 3px; font-size: 12.5px; color: var(--ink-soft); }
+.prow .l2 { margin-top: 1px; font-size: 12.5px; color: var(--brand); }
+.prow .act { margin-top: 8px; }
+
+/* --- the notification that starts a receiver's journey -------------------- */
+.pushcard { display: flex; gap: 11px; padding: 13px 14px; border-radius: var(--r-md); color: #fff; }
+.pushcard.brand { background: var(--brand); }
+.pushcard.navy  { background: var(--navy); }
+.pushcard b { display: block; font-size: 13.5px; font-weight: 600; }
+.pushcard span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; opacity: .85; }
+
+/* --- the SMS a receiver with no account gets ------------------------------ */
+.sms { max-width: 300px; padding: 15px 16px; background: #fff; border: 1px solid var(--line);
+       border-radius: 16px 16px 16px 5px; }
+.sms .from { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--ink-soft); }
+.sms p { margin: 8px 0 0; font-size: 14px; line-height: 1.55; }
+
+/* --- avatars of people you send to often ---------------------------------- */
+.faces { display: flex; gap: 4px; }
+.faces button { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 58px;
+                padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+.faces .av { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+             background: var(--chip); border-radius: 50%; color: var(--ink-soft); }
+.faces span { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; }
+
+/* --- a single-series bar chart; one hue, peak labelled -------------------- */
+.barchart text { font-family: inherit; }
+
+/* --- the scan frame a handler checks parcels in with ---------------------- */
+.scanwrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+            background: var(--navy); }
+.scanbox { width: 216px; height: 216px; position: relative; }
+.scanbox i { position: absolute; width: 44px; height: 44px; border: 3px solid var(--green); }
+.scanbox i.tl { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 16px 0 0 0; }
+.scanbox i.tr { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 16px 0 0; }
+.scanbox i.bl { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 16px; }
+.scanbox i.br { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 16px 0; }
+
+/* --- index board: journey rows -------------------------------------------- */
+.index .jrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
+.index .note {
+  margin: 12px 0 0; padding: 13px 15px; background: #141C27; border-left: 3px solid var(--brand);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0; color: #93A1B4; font-size: 13px; line-height: 1.6;
+}
+.index .note b { color: #E8EBEE; font-weight: 500; }
+.index .kicker { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+                 color: #5D6B7E; margin-bottom: 4px; }
+
+/* The floating tab bar sits over the bottom of the screen, so anything docked
+   down there — a sheet's action, a footer CTA — has to clear it. 92px matches
+   .has-tabbar so scrolled content and docked content stop at the same line. */
+.footer-cta.above-tabbar { padding-bottom: 92px; }
+.sheet.above-tabbar { padding-bottom: 92px; }
+
+/* ==========================================================================
+   The two ends of a send — From and To as sections
+   --------------------------------------------------------------------------
+   Both ends ask the same question, which is what makes four routes out of
+   two answers. So they have to read as a matched pair and still be told
+   apart at a glance. Three things do that, and none of them is a heading
+   alone: each end sits on its own plane (the origin recessed, the
+   destination raised), each carries its own marker (a filled dot for where
+   it starts, a ring for where it lands), and a dashed seam runs between
+   them carrying the route that the pair adds up to. Without the seam they
+   are two unrelated forms stacked; with it they are one journey.
+   ========================================================================== */
+
+.route2 { position: relative; }
+
+.endsec { position: relative; padding: 12px 13px 13px; border-radius: var(--r-md); }
+.endsec-from { background: var(--page); border: 1px solid var(--line); }
+.endsec-to   { background: #fff; border: 1px solid var(--line-strong);
+               box-shadow: 0 2px 10px rgba(28,50,85,.05); }
+
+/* On the navy sheet the same idea inverts: recessed is a wash of white,
+   raised is solid white. */
+.on-navy .endsec-from { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.10); }
+.on-navy .endsec-to   { background: rgba(255,255,255,.10);  border-color: rgba(255,255,255,.16);
+                        box-shadow: none; }
+
+.endhead { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.endhead .lab {
+  font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink);
+}
+.on-navy .endhead .lab { color: rgba(255,255,255,.78); }
+.endhead .val { margin-left: auto; font-size: 11.5px; color: var(--ink-soft); }
+.on-navy .endhead .val { color: rgba(255,255,255,.55); }
+
+/* The markers. A filled dot is where you are; a ring is where it lands. */
+.mk { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.mk-from { background: var(--green-deep); box-shadow: 0 0 0 3px rgba(143,191,63,.22); }
+.mk-to   { border: 3.5px solid var(--brand); background: #fff;
+           box-shadow: 0 0 0 3px rgba(194,9,90,.14); }
+.on-navy .mk-to { background: var(--navy); }
+
+/* The seam: the dashed run between the two ends, annotated with the route
+   they currently add up to. It updates as either end changes, so the mode
+   is never something you have to work out. */
+.seam { position: relative; height: 34px; }
+.seam::before {
+  content: ""; position: absolute; left: 19px; top: -1px; bottom: -1px;
+  border-left: 2px dashed var(--line-strong);
+}
+.on-navy .seam::before { border-left-color: rgba(255,255,255,.22); }
+.seam .pill {
+  position: absolute; left: 36px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px;
+  border-radius: var(--r-pill); background: var(--chip);
+  font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap;
+}
+.on-navy .seam .pill { background: rgba(255,255,255,.12); color: rgba(255,255,255,.85); }
+
+/* --- picking a location, rather than typing one ------------------------- */
+.locbtn {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px;
+  padding: 0 13px; border: 1.5px dashed var(--brand); border-radius: var(--r-sm);
+  background: var(--brand-tint); font-family: inherit; font-size: 13.5px;
+  font-weight: 500; color: var(--brand-dark); cursor: pointer; text-align: left;
+}
+.locbtn .grow { text-align: left; }
+.locbtn[data-busy] { border-style: solid; border-color: var(--line-strong);
+                     background: #fff; color: var(--ink-soft); cursor: default; }
+.on-navy .locbtn { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.35); color: #fff; }
+.on-navy .locbtn[data-busy] { background: rgba(255,255,255,.06); color: rgba(255,255,255,.6); }
+
+/* The field an address lands in once it has been picked — editable from
+   that moment, because the pin is never quite the gate. */
+.addrfield { position: relative; }
+.addrfield input {
+  width: 100%; height: 46px; padding: 0 42px 0 36px; border: 1.5px solid var(--brand);
+  border-radius: var(--r-sm); background: #fff; font-family: inherit; font-size: 14px;
+  color: var(--ink);
+}
+.addrfield .lead { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+                   color: var(--brand); display: flex; }
+.addrfield .act {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 0; background: none; cursor: pointer; color: var(--brand);
+}
+.addrhint { margin-top: 6px; font-size: 11.5px; color: var(--ink-soft); }
+.on-navy .addrhint { color: rgba(255,255,255,.6); }
+.on-navy .addrhint b { color: var(--green); }
+
+/* Suggestions: a destination is picked from what exists, not typed into
+   the void — the same rule the web autocomplete follows. */
+.suggest { margin-top: 7px; border: 1px solid var(--line); border-radius: var(--r-sm);
+           background: #fff; overflow: hidden; }
+.suggest button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
+  border: 0; border-bottom: 1px solid var(--line); background: #fff;
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.suggest button:last-child { border-bottom: 0; }
+.suggest button:hover { background: var(--page); }
+.suggest .t { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.suggest .s { display: block; margin-top: 1px; font-size: 11.5px; color: var(--ink-soft); }
+
+/* --- one login, two audiences -------------------------------------------
+   Mirrors sender/auth/_modal on the unified landing. An individual has a
+   phone number; a business, a parcel handler or a corporate account has an
+   email and a password. Unlabelled, a phone field above an email field
+   reads as two attempts at the same question, so each half is a card that
+   says who it is for before it asks for anything. */
+.authtabs { display: flex; justify-content: center; gap: 4px; flex: none;
+            border-bottom: 1px solid var(--line); background: var(--page); padding: 0 16px; }
+.authtab { padding: 11px 14px; border: 0; border-bottom: 2px solid transparent; background: none;
+           font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink-faint);
+           cursor: pointer; text-decoration: none; }
+.authtab.is-on { border-bottom-color: var(--brand); color: var(--brand-dark); }
+
+.audience { border-radius: var(--r-lg); padding: 15px; }
+.audience .who { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.audience .for { margin: 2px 0 12px; font-size: 12px; color: var(--ink-soft); }
+.audience-individual { background: rgba(249,230,239,.55); border: 1px solid rgba(194,9,90,.25); }
+.audience-individual .who { color: var(--brand-dark); }
+.audience-business { background: rgba(240,237,230,.6); border: 1px solid var(--line); }
+.audience-business .who { color: var(--navy); }
+
+.kindpick a { display: block; text-decoration: none; }
+.kindpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kindpick button, .kindpick a { padding: 12px; border: 1.5px solid var(--line-strong); border-radius: var(--r-md);
+                   background: #fff; font-family: inherit; text-align: left; cursor: pointer; }
+.kindpick button.is-on, .kindpick a.is-on { border-color: var(--brand); background: var(--brand-tint); }
+.kindpick b { display: block; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.kindpick button.is-on b, .kindpick a.is-on b { color: var(--brand-dark); }
+.kindpick span { display: block; margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--ink-soft); }
+
+.landrow { display: flex; gap: 11px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.landrow:last-child { border-bottom: 0; }
+.landrow .k { width: 104px; flex: none; font-size: 12.5px; font-weight: 600; }
+.landrow .v { flex: 1; font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
+
+/* --- a sheet whose action stays put --------------------------------------
+   The send sheet grows and shrinks as the two ends change: picking a door
+   destination adds a field and three suggestions where a Pod row was one
+   line. A fixed-height sheet either clips that or pushes its own button
+   off the screen. So the body scrolls and the action is docked below it —
+   the one control you always need is the one that never moves. */
+.sheet.docked { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0;
+                max-height: none; padding: 0; }
+.sheet.docked .sheetbody { flex: 1 1 auto; min-height: 0; overflow-y: auto;
+                           padding: 15px 16px 2px; scrollbar-width: none; }
+.sheet.docked .sheetbody::-webkit-scrollbar { display: none; }
+.sheet.docked .sheetact { flex: none; padding: 12px 16px 92px; }
+
+/* ==========================================================================
+   Revisions — the control page, and the send sheet earning its map back
+   ========================================================================== */
+
+/* --- never clip the device ------------------------------------------------
+   align-items:center clips a phone taller than the window at BOTH ends and
+   there is no scrolling back to the top. margin:auto centres the same way
+   and lets it overflow properly. */
+body.device { align-items: flex-start; }
+.phone { margin: auto; }
+
+/* --- the control page ---------------------------------------------------- */
+/* Links inherited the browser's blue wherever a class was not set. One rule,
+   so nothing can fall through again. */
+body.index a { color: var(--green); }
+body.index .note a { text-decoration: underline; text-underline-offset: 2px; }
+body.index .jrow a, body.index .thumb { color: #E8EBEE; text-decoration: none; }
+
+/* Sections were running together: a small pink heading and nothing else.
+   Now each one starts on a rule, carries its number in a chip, and states
+   what it is. */
+.index h2 {
+  display: flex; align-items: center; gap: 11px;
+  margin: 46px 0 6px; padding-top: 24px; border-top: 1px solid #222C3A;
+  font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #E8EBEE;
+}
+.index h2 .n {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 26px; padding: 0 7px; border-radius: 7px;
+  background: var(--brand); color: #fff; font-size: 12px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.index h2 .n.plain { background: #26313F; color: #93A1B4; }
+.index h2 .count { margin-left: auto; font-size: 12px; font-weight: 400; color: #5D6B7E; }
+.index .sublede { margin: 0 0 16px; font-size: 13.5px; line-height: 1.6; color: #93A1B4; max-width: 74ch; }
+
+/* --- the board: every screen as a small mock phone ----------------------- */
+.board { display: grid; grid-template-columns: repeat(auto-fill, 176px); gap: 22px 16px;
+         justify-content: start; }
+.thumb { display: block; }
+.thumb .dev {
+  /* A span: without display:block the width and height are ignored, the box
+     collapses to nothing and the absolutely-positioned iframe escapes over
+     everything below it. */
+  display: block;
+  position: relative; width: 176px; height: 392px; overflow: hidden;
+  border-radius: 15px; background: #0E141D;
+  box-shadow: 0 0 0 4px #0E141D, 0 0 0 5px #2A3646, 0 10px 26px rgba(0, 0, 0, .4);
+  transition: box-shadow .15s, transform .15s;
+}
+.thumb:hover .dev { box-shadow: 0 0 0 4px #0E141D, 0 0 0 5px var(--brand), 0 14px 30px rgba(0,0,0,.5);
+                    transform: translateY(-2px); }
+.thumb iframe {
+  position: absolute; left: 0; top: 0; width: 412px; height: 917px; border: 0;
+  transform: scale(.4272); transform-origin: 0 0; pointer-events: none;
+}
+/* The whole tile is the target; the iframe must not eat the click. */
+.thumb .hit { position: absolute; inset: 0; }
+.thumb .cap { display: block; margin-top: 9px; }
+.thumb .cap b { display: block; font-size: 13px; font-weight: 500; color: #E8EBEE; }
+.thumb .cap span { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: #8493A6; }
+.thumb .cap .id { font-family: inherit; font-size: 10.5px; color: #5D6B7E; letter-spacing: .04em; }
+
+/* --- map furniture: one pill, both networks ------------------------------
+   The runners line used to sit inside the From section as well as on the
+   map. Said twice, it cost the map a row it could not spare — so it lives
+   on the map only, and the Pod count joins it there. */
+.netpill {
+  position: absolute; left: 14px; top: 14px;
+  display: inline-flex; align-items: center; gap: 9px; height: 32px; padding: 0 13px;
+  border-radius: var(--r-pill); background: var(--navy); color: #fff;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.netpill .sep { width: 1px; height: 14px; background: rgba(255,255,255,.22); }
+.netpill b { color: var(--green); font-weight: 600; }
+.netpill .pods { color: rgba(255,255,255,.82); font-weight: 500; }
+
+/* --- the action replaces the menu, once there is something to act on ------
+   A docked button and a floating tab bar were fighting for the same strip.
+   Nothing has been started yet, so the menu wins; the moment either end is
+   touched the action takes the strip and the menu steps aside. */
+.sheet.docked .sheetact { display: none; padding: 12px 16px 22px; }
+.phone[data-started] .sheet.docked .sheetact { display: block; }
+.phone[data-started] .tabbar { display: none; }
+.sheet.docked .sheetbody { padding-bottom: 92px; }
+.phone[data-started] .sheet.docked .sheetbody { padding-bottom: 2px; }
+
+/* The end tabs inside the navy sheet. Without these the light defaults win
+   and the pair reads inside out: the chosen end goes navy-on-navy and
+   vanishes while the unchosen one sits there in white looking chosen. */
+.on-navy .end { background: transparent; border-color: rgba(255,255,255,.28); color: rgba(255,255,255,.78); }
+.on-navy .end.is-on { background: #fff; border-color: #fff; color: var(--ink); font-weight: 600; }
+
+/* --- the route summary, carried down the wizard --------------------------
+   Steps 2 and 3 restate the route they are pricing. It has to read as the
+   same pair as step 1 did, so it wears the same two markers — a filled dot
+   for where it starts, a ring for where it lands — rather than a different
+   set of icons that happen to sit in the same place. And it is the way
+   back: the board called this BACK TO EDIT, and it was right to. */
+.routecard { display: block; text-decoration: none; color: inherit; }
+.routecard .mk { width: 11px; height: 11px; box-shadow: none; }
+.routecard .mk-to { border-width: 3px; }
+.routecard .rail { margin-left: 5px; }
+.routecard .edit {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--brand-dark); white-space: nowrap;
+}
+a.routecard:hover { background: #F7DFEB; }
+
+/* A field whose label is for screen readers only — the section already says
+   what it is, so the words would be the label twice. */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ==========================================================================
+   Revision 3 — the two networks, the locked price, and the payment
+   ========================================================================== */
+
+/* --- an end is coloured by the network it uses --------------------------
+   Two encodings, kept orthogonal so neither has to be learned twice:
+   SHAPE says which end it is — a filled dot starts, a ring lands — and
+   COLOUR says which network carries it. Green is the locker network, a Pod
+   at either end. Orange is the rider network, a door at either end, and it
+   is the same orange the runners wear on the map. A glance at the border
+   answers "who is moving this" before a word is read. */
+:root { --lockline: #7FAE33; --lockwash: #F6FBEE; --runline: #DE7A2E; --runwash: #FDF6F0; }
+
+.endsec { border: 2px solid var(--line-strong); transition: border-color .18s ease, background .18s ease; }
+.endsec[data-net="locker"] { border-color: var(--lockline); background: var(--lockwash); }
+.endsec[data-net="runner"] { border-color: var(--runline); background: var(--runwash); }
+.endsec[data-net="locker"] .mk-from { background: var(--lockline); box-shadow: 0 0 0 3px rgba(127,174,51,.22); }
+.endsec[data-net="runner"] .mk-from { background: var(--runline); box-shadow: 0 0 0 3px rgba(222,122,46,.22); }
+.endsec[data-net="locker"] .mk-to { border-color: var(--lockline); box-shadow: 0 0 0 3px rgba(127,174,51,.18); }
+.endsec[data-net="runner"] .mk-to { border-color: var(--runline); box-shadow: 0 0 0 3px rgba(222,122,46,.18); }
+
+.on-navy .endsec[data-net="locker"] { background: rgba(143,191,63,.13); border-color: rgba(160,205,80,.85); }
+.on-navy .endsec[data-net="runner"] { background: rgba(228,149,95,.15); border-color: rgba(232,164,116,.9); }
+.on-navy .endsec[data-net="locker"] .mk-from { background: #A9D355; }
+.on-navy .endsec[data-net="runner"] .mk-from { background: #EFA268; }
+.on-navy .endsec[data-net="locker"] .mk-to { border-color: #A9D355; }
+.on-navy .endsec[data-net="runner"] .mk-to { border-color: #EFA268; }
+
+/* A Pod that has been offered but not yet agreed to. It is the nearest one,
+   not a decision — so it does not get to unlock the bay counts. */
+.pendingpick { display: flex; align-items: center; gap: 6px; margin-top: 7px;
+               font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+.on-navy .pendingpick { color: rgba(255,255,255,.7); }
+.lockedpick { display: flex; align-items: center; gap: 6px; margin-top: 7px;
+              font-size: 11.5px; font-weight: 600; color: #5B7A18; }
+.on-navy .lockedpick { color: var(--green); }
+
+/* --- the price, settled on step 2 ----------------------------------------
+   Step 1 is the route, step 3 is the people and the money moving. Step 2's
+   whole job is the number, so it ends on the number rather than leaving it
+   to be discovered in a button. Gold, because the trip fee is always gold —
+   the goods are always rose, and the two never share a highlight. */
+.pricelock { margin-top: 16px; border-radius: var(--r-md); padding: 13px 14px;
+             background: linear-gradient(158deg, #FEF3CE, #FDE8AE); border: 1px solid var(--gold-border); }
+.pricelock .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pricelock .k { font-family: inherit; font-size: 10px; font-weight: 700; letter-spacing: .14em;
+                text-transform: uppercase; color: #8A6A12; }
+.pricelock .s { margin-top: 3px; font-size: 11.5px; color: #8F7A38; }
+.pricelock .v { font-size: 23px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.pricelock .v small { font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+.pricelock .n { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(138,106,18,.22);
+                font-size: 11.5px; line-height: 1.45; color: #8A6A12; }
+
+/* --- who is sending, proven -------------------------------------------- */
+.verified { display: flex; align-items: center; gap: 11px; padding: 11px 13px;
+            background: var(--chip); border-radius: var(--r-md); }
+.verified .vk { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+.verified .vn { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+.verified .ch { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--brand); }
+
+/* --- the one thing step 3 is for ---------------------------------------- */
+.paycta { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px;
+          background: var(--navy); border: 0; border-radius: var(--r-md); color: #fff;
+          font-family: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.paycta .mark { display: grid; place-items: center; width: 52px; height: 46px; flex: none;
+                background: rgba(255,255,255,.10); border-radius: 9px;
+                font-size: 10px; font-weight: 700; line-height: 1.1; text-align: center; }
+.paycta .t { font-size: 16px; font-weight: 700; }
+.paycta .s { margin-top: 2px; font-size: 11.5px; color: rgba(255,255,255,.62); }
+.paycta .go { margin-left: auto; opacity: .75; }
+
+/* --- business: who pays the trip, and are goods owed -------------------- */
+.modecard { display: block; width: 100%; padding: 12px 13px; border: 1.5px solid var(--line-strong);
+            border-radius: var(--r-md); background: #fff; font-family: inherit; text-align: left;
+            cursor: pointer; text-decoration: none; color: inherit; }
+.modecard + .modecard { margin-top: 9px; }
+.modecard .mh { display: flex; align-items: center; gap: 9px; }
+.modecard b { font-size: 14px; font-weight: 700; }
+.modecard .who { margin-left: auto; font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+                 text-transform: uppercase; color: var(--ink-faint); }
+.modecard p { margin: 5px 0 0 27px; font-size: 11.5px; line-height: 1.45; color: var(--ink-soft); }
+.modecard.is-on { border-color: var(--gold-border); background: linear-gradient(158deg, #FEF3CE, #FDE8AE); }
+.modecard.is-on .who { color: #8A6A12; }
+.modecard.is-on p { color: #8A6A12; }
+
+.goodsbox { margin-top: 9px; border-radius: var(--r-md); padding: 12px 13px;
+            background: var(--brand-tint); border: 1.5px solid var(--rose-border, #EFB6D2); }
+.goodsbox .gh { display: flex; align-items: center; gap: 9px; }
+.goodsbox .gh b { font-size: 14px; font-weight: 700; color: var(--brand-dark); }
+.goodsbox p { margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--brand-dark); }
+.goodsbox .fields { margin-top: 11px; display: flex; flex-direction: column; gap: 9px; }
+.goodsbox .field { background: #fff; border-color: #EFB6D2; }
+
+/* Stacked labels inside a flex item are still inline spans, so they run
+   together on one line unless they are told to be blocks. This is the third
+   time it has bitten in this file — so, explicitly, for every span that is
+   meant to be its own line. */
+.verified .vk, .verified .vn,
+.paycta .t, .paycta .s,
+.thumb .cap b, .thumb .cap span,
+.suggest .t, .suggest .s { display: block; }
+.verified > span, .paycta > span:not(.mark):not(.go) { display: block; min-width: 0; }
+.paycta > span:not(.mark):not(.go) { flex: 1; }
+
+/* ==========================================================================
+   Work homes — the bottom strip belongs to the menu until there is work
+   --------------------------------------------------------------------------
+   Same rule as the send sheet, applied where the "process" is different.
+   A work home has no composer, so nothing is being built; what starts here
+   is a SELECTION. Pick parcels off the floor and the menu steps aside for
+   the thing you can now do to them. Deselect the last one and the menu
+   comes back — the send sheet never needs that, because once a send is
+   started you are in it.
+
+   The docked Send button is gone from these screens: Send is already a tab,
+   so it was the same action twice, and the two were fighting for one strip.
+   ========================================================================== */
+.selrow { display: flex; align-items: center; gap: 12px; padding: 11px 16px 11px 12px;
+          background: #fff; border-bottom: 1px solid var(--line); }
+.selrow > a { flex: 1; min-width: 0; text-decoration: none; color: inherit; }
+.selbox { flex: none; width: 22px; height: 22px; padding: 0; cursor: pointer;
+          border: 2px solid var(--line2, #C7C0B2); border-radius: 7px; background: #fff;
+          display: grid; place-items: center; color: transparent; }
+.selrow.is-sel { background: var(--brand-tint); box-shadow: inset 3px 0 0 var(--brand); }
+.selrow.is-sel .selbox { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+.selectbar {
+  display: none; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  align-items: center; gap: 10px; width: calc(100% - 28px); box-sizing: border-box;
+  padding: 8px 8px 8px 15px; background: var(--navy); border-radius: var(--r-pill);
+  box-shadow: 0 6px 22px rgba(28,50,85,.3); z-index: 20; color: #fff;
+}
+.phone[data-started] .selectbar { display: flex; }
+.selectbar .n { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.selectbar .clr { padding: 0 4px; border: 0; background: none; font-family: inherit;
+                  font-size: 12px; font-weight: 600; color: rgba(255,255,255,.65); cursor: pointer; }
+.selectbar .go { margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
+                 height: 40px; padding: 0 15px; background: var(--brand); border-radius: 22px;
+                 font-size: 13.5px; font-weight: 700; color: #fff; text-decoration: none;
+                 white-space: nowrap; }
+
+/* These rows sit inside .menu, whose own `.menu a` rule lays anchors out as
+   flex menu items with their own padding and divider. The row is the menu
+   item here; the anchor inside it is just the tap target. */
+.menu .selrow { border-bottom: 1px solid var(--line); }
+.menu .selrow:last-child { border-bottom: 0; }
+.menu .selrow > a, .selrow > a {
+  display: block; padding: 0; border: 0; background: none; min-height: 0;
+}
+
+/* A parcel row, selectable. Same idea as .selrow but for the taller list
+   rows that carry a code, two lines and an inline action. */
+.selprow { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px 13px 12px;
+           background: #fff; border-bottom: 1px solid var(--line); }
+.selprow > a { flex: 1; min-width: 0; display: block; text-decoration: none; color: inherit; }
+.selprow .selbox { margin-top: 2px; }
+.selprow.is-sel { background: var(--brand-tint); box-shadow: inset 3px 0 0 var(--brand); }
+.selprow.is-sel .selbox { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* The selectable variant is a different element, so the .prow inner rules
+   do not reach it and the status chip sat against the code instead of the
+   right edge. Same insides, both shapes. */
+.selprow .top { display: flex; align-items: center; gap: 10px; }
+.selprow .code { flex: 1; font-size: 15px; font-weight: 600; letter-spacing: .06em; }
+.selprow .l1 { margin-top: 3px; font-size: 12.5px; color: var(--ink-soft); }
+.selprow .l2 { margin-top: 1px; font-size: 12.5px; color: var(--brand); }
+.selprow .act { margin-top: 8px; }
+
+/* --- the route, wherever it appears --------------------------------------
+   Tracking and drop-off screens each stated the route their own way: prose
+   here, a bespoke navy panel there, a tinted row somewhere else. A parcel
+   should read the same at every point of its life, so they all use the one
+   component — and its two legs can be coloured independently, because a
+   Pod-to-door send is green at one end and orange at the other. */
+.mk.net-locker.mk-from { background: var(--lockline); box-shadow: 0 0 0 3px rgba(127,174,51,.22); }
+.mk.net-runner.mk-from { background: var(--runline);  box-shadow: 0 0 0 3px rgba(222,122,46,.22); }
+.mk.net-locker.mk-to   { border-color: var(--lockline); box-shadow: 0 0 0 3px rgba(127,174,51,.18); }
+.mk.net-runner.mk-to   { border-color: var(--runline);  box-shadow: 0 0 0 3px rgba(222,122,46,.18); }
+
+/* --- money, under one law ------------------------------------------------
+   From the receiver-modes work: two payments never share a highlight. The
+   trip side is always gold — the fee, storage, a return leg, anything the
+   network charges. Goods owed to a seller are always rose. A settled total,
+   whether it is being paid or coming back, is navy. Exception screens were
+   stating money four different ways; there is one shape now, and its colour
+   says which kind it is before the label is read. */
+.money { border-radius: var(--r-md); padding: 12px 13px; border: 1px solid; }
+.money .mtop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.money .ml { font-size: 13.5px; font-weight: 700; }
+.money .ma { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.money .ms { margin-top: 3px; font-size: 11.5px; line-height: 1.45; }
+.money.trip  { background: linear-gradient(158deg, #FEF3CE, #FDE8AE); border-color: var(--gold-border); }
+.money.trip .ml, .money.trip .ma, .money.trip .ms { color: #8A6A12; }
+.money.goods { background: var(--brand-tint); border-color: #EFB6D2; }
+.money.goods .ml, .money.goods .ma, .money.goods .ms { color: var(--brand-dark); }
+.money.total { background: var(--navy); border-color: var(--navy); }
+.money.total .ml { color: #fff; }
+.money.total .ma { color: var(--green); font-size: 21px; }
+.money.total .ms { color: rgba(255,255,255,.7); }
+
+/* --- the two laws, stated on the board ----------------------------------
+   The screens lean on both of these, so the board should say them rather
+   than leave them to be inferred from sixty-seven thumbnails. */
+.law { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 10px; margin-top: 4px; }
+.lawrow { display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+          background: #18212F; border: 1px solid #26313F; border-radius: var(--r-sm); }
+.lawrow .pair { display: flex; align-items: center; gap: 5px; flex: none; }
+.lawrow .mk { box-shadow: none; }
+.lawrow .arr { color: #5D6B7E; font-size: 12px; }
+.lawrow .t { font-size: 12.5px; color: #E8EBEE; }
+.lawrow .k { margin-left: auto; font-size: 11px; color: #8493A6; white-space: nowrap; }
+.lawswatch { display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+             border-radius: var(--r-sm); border: 1px solid; }
+.lawswatch .sw { width: 26px; height: 26px; border-radius: 7px; flex: none; }
+.lawswatch b { font-size: 12.5px; }
+.lawswatch span { font-size: 11.5px; }
+.lawswatch.trip  { background: #241F0E; border-color: #4A3F1A; }
+.lawswatch.trip .sw { background: linear-gradient(158deg, #FEF3CE, #FDE8AE); }
+.lawswatch.trip b { color: #F1DFA8; } .lawswatch.trip span { color: #A08F62; }
+.lawswatch.goods { background: #2A121D; border-color: #55223A; }
+.lawswatch.goods .sw { background: var(--brand-tint); }
+.lawswatch.goods b { color: #F2C3D9; } .lawswatch.goods span { color: #A87A90; }
+.lawswatch.total { background: #141C27; border-color: #2A3646; }
+.lawswatch.total .sw { background: var(--navy); border: 1px solid #3A4759; }
+.lawswatch.total b { color: #C6CEDA; } .lawswatch.total span { color: #7C8899; }
+.lawswatch .tx, .lawswatch .tx b, .lawswatch .tx span { display: block; }
+
+/* --- the device fits the window -----------------------------------------
+   412x917 is taller than most browser viewports, so the frame was being cut
+   off or pushed around. It scales down to fit and never scales up, so the
+   design is still authored at full size and simply shown smaller. */
+body.device {
+  align-items: center; justify-content: center;
+  height: 100dvh; min-height: 0; padding: 0; overflow: hidden;
+}
+/* The shared entry animation is `screen-in ... both`, and a filled animation
+   holds its final transform for good — which silently beat the inline scale
+   set by fitDevice(). So the fit travels through the animation instead of
+   fighting it: --fit is set in JS and both keyframes carry it. */
+@keyframes screen-in-fit {
+  from { opacity: 0; transform: translateX(14px) scale(var(--fit, 1)); }
+  to   { opacity: 1; transform: scale(var(--fit, 1)); }
+}
+body.device .phone {
+  margin: 0; transform-origin: center center;
+  animation: screen-in-fit .22s ease both;
+}
+@media (max-width: 520px) {
+  body.device { height: 100dvh; overflow: auto; }
+  body.device .phone { --fit: 1; }
+}
+
+/* The Parcels tabs are links now, not buttons that went nowhere. */
+.ptab { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Handling now moves the price, so it is shown the way the other two
+   multipliers are: the name, and what it does to the number. */
+.hands { display: flex; gap: 7px; }
+.hand {
+  flex: 1; padding: 10px 4px; border: 1.5px solid var(--line-strong); border-radius: var(--r-sm);
+  background: #fff; font-family: inherit; cursor: pointer; text-align: center;
+}
+.hand b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.hand span { display: block; margin-top: 1px; font-size: 10px; color: var(--ink-soft); }
+.hand.is-on { border-color: var(--brand); background: var(--brand-tint); }
+.hand.is-on b { color: var(--brand-dark); }
+
+/* A chosen recent receiver, so the tap has somewhere to land visually. */
+.faces button.is-on .av { background: var(--brand); color: #fff; }
+.faces button.is-on span { color: var(--brand-dark); font-weight: 600; }
+
+/* Said out loud when a control is deliberately beyond a backend-less
+   prototype, instead of letting it look live and do nothing. */
+.stubnote {
+  position: absolute; left: 50%; bottom: 96px; transform: translate(-50%, 8px);
+  padding: 9px 15px; border-radius: var(--r-pill); background: var(--navy); color: #fff;
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; z-index: 40;
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+}
+.stubnote.is-up { opacity: 1; transform: translate(-50%, 0); }
+
+/* ==========================================================================
+   V2 — one surface, three working types
+   The app serves an individual, a business and a station from the same
+   shell. What they share sits above the body (the three tools) and below it
+   (the bar); what differs is only the body between them.
+   ========================================================================== */
+
+/* --- the tools every type needs, above every home -------------------------
+   Verify a runner, price a route, read the bell. On the web these live in
+   the phone top bar; the app had none of them anywhere. */
+.topbar {
+  flex: none; display: flex; align-items: center; gap: 6px;
+  padding: 4px 12px 10px; background: #fff; border-bottom: 1px solid var(--line);
+}
+.topbar .wm { flex: 1; display: flex; align-items: baseline; gap: 4px; }
+.topbar .wm b { font-size: 16px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+.topbar .wm i { font-size: 10px; font-weight: 600; font-style: normal; letter-spacing: .1em; color: var(--brand); }
+.topbar .tb {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--chip); color: var(--ink); text-decoration: none;
+}
+.topbar .tb.bell { position: relative; }
+.topbar .tb .dot {
+  position: absolute; right: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--brand); box-shadow: 0 0 0 2px #fff;
+}
+/* The bar is in flow on every home, the map included. Floating it over the
+   canvas put it under the status bar, and a map that keeps its last 50px by
+   hiding the tools has kept the wrong thing. */
+
+/* --- four state tabs, not three ------------------------------------------
+   Created, in transit, arrived, incoming. Four labels in the width of three
+   means the count drops under the word rather than beside it. */
+.ptabs.four .ptab { flex-direction: column; gap: 1px; height: 44px; font-size: 11px; }
+.ptabs.four .ptab b { font-size: 12.5px; font-weight: 600; color: var(--brand); }
+.ptabs.four .ptab.is-on b { color: var(--ink); }
+
+/* --- who a notification is from ------------------------------------------
+   A shop owner sends their own parcels from the same account, so this is a
+   real question and it is asked once, at the top. */
+.srcpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.srcpick button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 11px 12px; border: 1.5px solid var(--line-strong); border-radius: var(--r-sm);
+  background: #fff; font-family: inherit; text-align: left; cursor: pointer;
+}
+.srcpick button.is-on { border-color: var(--brand); background: var(--brand-tint); }
+.srcpick.trip3 { grid-template-columns: repeat(3, 1fr); }
+.srcpick.trip3 button { padding: 10px 9px; }
+.srcpick.trip3 b { font-size: 12.5px; }
+.srcpick.trip3 span { font-size: 10.5px; line-height: 1.3; }
+.srcpick b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.srcpick span { font-size: 11px; color: var(--ink-soft); }
+
+/* A .menu clips what it cannot fit, so when a long screen squeezes its
+   children the list silently loses rows rather than scrolling. Lists do not
+   shrink; the screen scrolls instead. */
+.screen > .menu, .screen > .stack, .screen > .card { flex: none; }
+
+/* --- an activity line ----------------------------------------------------
+   Not parcels. What the account itself did: signed in, paid, upgraded,
+   refunded — the trail you reach for when something is disputed. */
+.actrow { display: flex; gap: 11px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+.actrow .ic { display: grid; place-items: center; width: 32px; height: 32px; flex: none;
+              border-radius: 50%; background: var(--chip); color: var(--ink-soft); }
+.actrow .tx { flex: 1; }
+.actrow .tx b { display: block; font-size: 13.5px; font-weight: 500; }
+.actrow .tx span { display: block; margin-top: 1px; font-size: 11.5px; color: var(--ink-soft); }
+.actrow .when { font-size: 11px; color: var(--ink-faint); white-space: nowrap; }
+.actday { padding: 11px 16px 7px; font-size: 11px; font-weight: 600; letter-spacing: .12em;
+          text-transform: uppercase; color: var(--ink-soft); background: var(--page); }
+
+/* --- the number you point at ---------------------------------------------
+   Review happens by number, so every screen says its own — outside the phone
+   frame, in prototype chrome rather than product chrome, because a label that
+   looks like app UI eventually gets designed around. Hidden inside a board
+   thumbnail, where the caption already carries it. */
+.screentag {
+  position: fixed; left: 14px; top: 12px; z-index: 60;
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 13px 7px 8px; border-radius: 999px;
+  background: #141C27; color: #93A1B4; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.28);
+}
+.screentag b {
+  display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px;
+  border-radius: 999px; background: var(--brand); color: #fff;
+  font-size: 13px; font-weight: 600;
+}
+.screentag .t { color: #E6EAF0; font-weight: 500; }
+.screentag .i { color: #6C7A8C; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+@media (max-width: 560px) { .screentag .t { display: none; } }
+
+/* The board's own number, on the caption, so a thumbnail can be pointed at
+   without opening it. */
+.index .thumb .cap .no {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
+  margin-right: 7px; border-radius: 999px; background: var(--brand); color: #fff;
+  font-size: 12px; font-weight: 600; vertical-align: middle;
+}
+
+/* ==========================================================================
+   Review pass, 2026-10-01 — fewer screens, denser screens
+   ========================================================================== */
+
+/* --- the top bar says the words --------------------------------------------
+   Two icons nobody could name have become two words. The bell keeps its
+   glyph, because that one everybody can name. */
+.topbar .wm .mark {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+  background: var(--brand); color: #fff;
+}
+.topbar .tbw {
+  display: flex; align-items: center; height: 34px; padding: 0 13px;
+  border-radius: 999px; background: var(--chip);
+  font-size: 12.5px; font-weight: 600; color: var(--ink); text-decoration: none;
+}
+
+/* --- tabs that switch in place ---------------------------------------------
+   Four tabs that were four pages are one page with four panels: less to
+   build, one set of calls, and the list does not flash white between taps. */
+.ptab[data-pick-one] { cursor: pointer; }
+.tabpanel[hidden] { display: none; }
+
+/* --- the code, under the field that caused it ------------------------------
+   Asking for a number and then asking for the code is one question in two
+   halves. It was a screen of its own; now the field simply grows. */
+.inlinecode { margin-top: 10px; }
+.inlinecode .otp { display: flex; gap: 6px; }
+.inlinecode .otp input {
+  width: 42px; height: 46px; text-align: center; font-size: 17px; font-weight: 600;
+  border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); background: #fff;
+}
+.inlinecode .otp input:first-child { border-color: var(--brand); }
+.inlinecode .hint { margin: 7px 0 0; font-size: 11.5px; color: var(--ink-soft); }
+.linkbtn {
+  padding: 0; border: 0; background: none; font-family: inherit; font-size: 12px;
+  font-weight: 600; color: var(--brand); cursor: pointer; text-decoration: underline;
+}
+
+/* --- M-Pesa is a brand, and the number is editable -------------------------
+   The push goes to a number the sender may have typed wrong, so the number
+   is a field, not a sentence. */
+.mpesa { border: 1.5px solid #4CAF50; border-radius: var(--r-md); background: #F3FBF4; padding: 11px 12px; }
+.mpesa .hd { display: flex; align-items: center; gap: 9px; }
+.mpesa .logo {
+  display: grid; place-items: center; height: 24px; padding: 0 9px; border-radius: 5px;
+  background: #4CAF50; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+}
+.mpesa .hd .k { flex: 1; font-size: 12px; font-weight: 600; color: #246B28; }
+.mpesa .row2 { display: flex; gap: 8px; margin-top: 9px; }
+.mpesa .row2 input {
+  flex: 1; height: 44px; padding: 0 12px; border: 1.5px solid #B7DDB9; border-radius: var(--r-sm);
+  background: #fff; font-family: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink);
+}
+.mpesa .note { margin: 8px 0 0; font-size: 11px; color: #3F7A42; }
+
+/* --- the one thing to do next, said as a step ------------------------------ */
+.nextstep { display: flex; gap: 11px; padding: 12px 13px; background: #fff;
+            border: 1px solid var(--line); border-radius: var(--r-md); }
+.nextstep .n { display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+               border-radius: 50%; background: var(--navy); color: #fff; font-size: 12px; font-weight: 600; }
+.nextstep b { display: block; font-size: 13.5px; font-weight: 600; }
+.nextstep span { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.45; color: var(--ink-soft); }
+
+/* --- a batch row: one pickup, several receivers --------------------------- */
+.brow { padding: 11px 13px; background: #fff; border-bottom: 1px solid var(--line); }
+.brow .r1 { display: flex; align-items: center; gap: 9px; }
+.brow .r1 b { flex: 1; font-size: 13.5px; font-weight: 600; }
+.brow .opts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.brow .opt {
+  padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: #fff; font-family: inherit; font-size: 10.5px; font-weight: 600; color: var(--ink-soft);
+  cursor: pointer;
+}
+.brow .opt.is-on { border-color: var(--brand); background: var(--brand-tint); color: var(--brand-dark); }
+.addrow {
+  display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%;
+  height: 46px; border: 1.5px dashed var(--brand); border-radius: var(--r-sm);
+  background: var(--brand-tint); font-family: inherit; font-size: 13.5px; font-weight: 600;
+  color: var(--brand-dark); cursor: pointer;
+}
+
+/* --- a question that fits on one line ------------------------------------
+   Three cards with an explanation each is how one screen became three. A
+   dropdown answers the same question in one line and leaves the room for the
+   thing the answer changes. */
+.pickfield { display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+             background: #fff; border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); }
+.pickfield .k { flex: none; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.pickfield select {
+  flex: 1; min-width: 0; height: 28px; border: 0; background: none; font-family: inherit;
+  font-size: 14px; font-weight: 600; color: var(--ink); text-align: right; cursor: pointer;
+  appearance: none; -webkit-appearance: none; padding-right: 16px;
+}
+.pickfield { position: relative; }
+.pickfield::after {
+  content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px;
+  border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft);
+  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+
+/* --- a runner has a face ---------------------------------------------------
+   An avatar glyph where a photograph belongs is the one place this prototype
+   should not be abstract: the whole point of the screen is "is this him". */
+.runnerhead { display: flex; align-items: center; gap: 12px; }
+.runnerhead .pic {
+  width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover;
+  background: var(--chip); display: grid; place-items: center; color: var(--ink-soft);
+  border: 2px solid var(--brand);
+}
+.runnerhead b { display: block; font-size: 16px; font-weight: 600; }
+.runnerhead span { display: block; margin-top: 1px; font-size: 11.5px; color: var(--ink-soft); }
+
+/* ==========================================================================
+   The web modal's form language, ported — 2026-10-02
+   The heading does the labelling, so the control never repeats it. A control
+   that says "Trip" and then "Covered by business" has said the same thing
+   twice; the section above it already said which question this is.
+   ========================================================================== */
+
+.fsec { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+        text-transform: uppercase; color: var(--brand); }
+.flab { margin: 0 0 5px; font-size: 12.5px; color: var(--ink-soft); }
+
+/* --- the route, stated once at the top ----------------------------------- */
+.fromto { display: flex; align-items: center; gap: 10px; padding: 13px 14px;
+          background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); }
+.fromto .end { flex: 1; display: flex; align-items: flex-start; gap: 9px; }
+.fromto .end .k { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em;
+                  text-transform: uppercase; color: var(--ink-soft); }
+.fromto .end .v { display: block; margin-top: 2px; font-size: 13.5px; color: var(--ink); }
+.fromto .seamtxt { flex: none; text-align: center; }
+.fromto .seamtxt b { display: block; font-size: 10.5px; font-weight: 600; color: var(--ink-soft); }
+.fromto .seamtxt i { display: block; margin-top: 4px; border-top: 1.5px dashed var(--line-strong);
+                     width: 64px; }
+
+/* --- a dropdown whose options are worth reading --------------------------- */
+.dd { position: relative; }
+.ddtrigger {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px;
+  border: 1px solid var(--line-strong); border-radius: 10px; background: #fff;
+  font-family: inherit; font-size: 15px; color: var(--ink-faint); text-align: left; cursor: pointer;
+}
+.ddtrigger .v { flex: 1; min-width: 0; }
+.ddtrigger.has-value .v { color: var(--ink); font-weight: 500; }
+.ddtrigger .cv { flex: none; color: var(--ink-soft); transition: transform .16s ease; }
+.dd.is-open .ddtrigger { border-color: var(--brand); }
+.dd.is-open .ddtrigger .cv { transform: rotate(180deg); }
+
+.ddlist {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
+  max-height: 268px; overflow-y: auto;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(28,50,85,.14);
+}
+.dd.drop-up .ddlist { top: auto; bottom: calc(100% + 6px); }
+.ddopt {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px;
+  border: 0; border-bottom: 1px solid var(--line); background: #fff;
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.ddopt:last-child { border-bottom: 0; }
+.ddopt:hover, .ddopt.is-on { background: #F7F3EC; }
+.ddopt .ic { flex: none; display: grid; place-items: center; width: 30px; }
+.ddopt .tx { flex: 1; min-width: 0; }
+.ddopt .tx b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+.ddopt .tx span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+.ddopt .meta { flex: none; font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; }
+
+/* --- everything that does not have to be asked now ----------------------- */
+.disclose {
+  display: flex; align-items: center; width: 100%; padding: 14px; border: 0; border-radius: var(--r-md);
+  background: var(--page); font-family: inherit; font-size: 14px; color: var(--ink);
+  text-align: left; cursor: pointer;
+}
+.disclose .cv { margin-left: auto; color: var(--ink-soft); }
+
+/* --- goods money, which Pinned never touches ----------------------------- */
+.goodspanel { border: 1px solid #F0CFE0; border-radius: var(--r-md); overflow: hidden; }
+.goodspanel .gh { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: #FDF2F7; }
+.goodspanel .gh .tx { flex: 1; }
+.goodspanel .gh .tx b { display: block; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+                        text-transform: uppercase; color: var(--brand); }
+.goodspanel .gh .tx span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4;
+                           color: var(--ink-soft); }
+.goodspanel .gb { padding: 13px 14px; background: #fff; border-top: 1px solid #F0CFE0; }
+.goodspanel .gb .note { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+.goodspanel .pair { display: flex; gap: 9px; }
+.goodspanel .pair .field { flex: 1; }
+.prefixed { display: flex; }
+.prefixed .px { display: grid; place-items: center; min-width: 58px; padding: 0 12px;
+                border: 1.5px solid var(--line-strong); border-right: 0;
+                border-radius: var(--r-sm) 0 0 var(--r-sm); background: var(--page);
+                font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+.prefixed .field { flex: 1; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.sw { flex: none; width: 46px; height: 27px; padding: 0; border: 0; border-radius: 999px;
+      background: var(--line-strong); cursor: pointer; position: relative; transition: background .15s ease; }
+.sw i { position: absolute; left: 3px; top: 3px; width: 21px; height: 21px; border-radius: 50%;
+        background: #fff; transition: transform .15s ease; }
+.sw.is-on { background: var(--brand); }
+.sw.is-on i { transform: translateX(19px); }
