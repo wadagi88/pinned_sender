@@ -24,97 +24,97 @@ RUN  = [(148,232,28),(258,286,-155),(92,372,72),(324,134,200),(206,436,-20)]
 CHIPS = (floatchip("My pods", "star", stub="Saved Pods are not in this prototype")
          + floatchip("Send again", "truck", f("j1-04"))
          + floatchip("Batch", "grid", f("j5-03")))
-PODS_S = [(100,132,None,False),(286,186,None,False),(198,262,"Wangige Center",True),(348,316,None,False)]
-RUN_S  = [(148,216,28),(258,256,-155),(92,312,72),(324,114,200),(58,96,140)]
+PODS_S = [(100,96,None,False),(286,140,None,False),(198,194,"Wangige Center",True)]
+RUN_S  = [(148,150,28),(258,178,-155),(92,220,72),(324,84,200),(58,68,140)]
 
-# ── j1-01 · first run ────────────────────────────────────────────────────────
-screen("j1-01", "First run",
-  svgmap(470, PODS, RUN, net=(7, 14),
-         overlay=callout(16, 116, "Lockers near you", w=190, dot="var(--lockline)")
-                 + callout(16, 268, "Runners near you", w=190, dot="var(--runline)"))
-  + sc('<h1 class="h-lg" style="margin:0">Everything starts here.</h1>'
-       + '<p class="small" style="margin:8px 0 0">Your nearest Pod is already picked. Change either end '
-         'and you have started a send.</p>',
-       cls="pad", style="padding-top:18px")
-  + footer(btn("Got it &mdash; send now", f("j1-02"), icon="arrow")
-           + '<div style="margin-top:9px">%s</div>'
-             % btn("I have an account &middot; Log in", f("j0-01"), kind="secondary")))
+# ── j1-01 · the splash, carousel and all ────────────────────────────────────
+# The carousel was retired here on the grounds that an installed app has
+# nobody left to pitch to. Production put it back, so it is back: three
+# slides, and "Drop it Done." is the first of them.
+screen("j1-01", "Splash",
+  '  <div class="splash">\n'
+  + '    <div class="top"><a href="%s">Log In</a></div>\n' % f("j0-01")
+  + '    <div class="shot" style="position:relative">%s'
+    '<div class="maptip"><b>Drop here (0.4km)</b><span>Pod Station Closest To You</span></div>'
+    '</div>\n'
+    % svgmap(280, [(206, 70, None, True), (96, 150, None, False), (330, 160, None, False)], [],
+             route=[(96, 150), (150, 182), (196, 196)]).strip()
+  + '    <div style="margin-top:28px">'
+    '<h1><em>Drop it</em> Done.</h1>'
+    '<p class="sub">Drop your parcel in minutes. No waiting. Get it delivered anywhere.</p>'
+    '<div class="dots"><i class="is-on"></i><i></i><i></i></div></div>\n'
+  + '    <div class="foot">%s'
+    '<p class="alt">Already have an account? <a href="%s">Log In</a></p>'
+    '<div class="wm">%s<b>Pinned</b><span>FLOW</span></div></div>\n'
+    % (btn("Start sending parcels", f("j1-02"), icon="arrow"), f("j0-01"),
+       '<span style="display:grid;place-items:center;width:26px;height:26px;border-radius:7px;'
+       'background:var(--brand);color:#fff">%s</span>' % ico("pin", "width:15px"))
+  + '  </div>\n')
 
-# ── j1-02 · the map dashboard ────────────────────────────────────────────────
+# ── j1-02 · the map, and the sheet that lives on it ─────────────────────────
+PODS_LIVE = [("WahlShop", "10.9 km"), ("NTBH Heights", "12.9 km"), ("kwa ibra", "23.5 km")]
+
 sheet = ('  <div class="sheet docked" style="background:var(--navy);color:#fff">\n'
   + '    <div class="sheetbody">'
-  + route_block(origin="pod", dest="pod", on_navy=True)
-  + '</div>\n'
+  + sheet_head("Pod &rarr; Pod", "1 of 3", f("j0-01"))
+  + '<div class="card" style="padding:12px">'
+  + live_ends(from_area="you", pods=PODS_LIVE, origin="pod", dest="pod", await_origin=True)
+  + price_card("100", "Size M &middot; Standard")
+  + '</div></div>\n'
   + '    <div class="sheetact">%s</div>\n' % mode_cta(f("j1-04"), f("j2-03"), "pod")
   + '  </div>\n')
+
 screen("j1-02", "Map dashboard",
   topbar()
-  + svgmap(356, PODS_S, RUN_S, net=(7, 14), floats=CHIPS)
+  + svgmap(262, PODS_S, RUN_S, you=150, overlay=runchip(10))
   + '  <div class="screen" style="justify-content:flex-end;background:#E4E7EB"></div>\n'
   + sheet, tabbar_name="Send", account=f("j0-01"))
 
-# ── j1-04 · size and speed ───────────────────────────────────────────────────
+# ── j1-04 · size and speed ──────────────────────────────────────────────────
 screen("j1-04", "Size and speed",
   wizhead(2, "Pod &rarr; Pod")
-  + sc(route_card("Wangige Center", "Upperhill Central", href=f("j1-02"))
+  + sc(route_card("Wangige Center", "Upperhill Central",
+                  "Distance: 4.2 km &middot; Pod &rarr; Pod", href=f("j1-02"))
        + pricer(100, size="M", full=("XL",), scan_href=f("j1-04")))
-  + footer(btn("One more step", f("j1-05"), icon="arrow")))
+  + footer(btn("Next: Receiver &amp; pay", f("j1-05"), icon="arrow")))
 
-# ── j1-05 · details and pay — every sender state, on one screen ──────────────
-def acct_option(key, title, sub, on=False):
-    return ('<button type="button" class="%s" data-pick-one="%s" data-shows="%s" aria-pressed="%s">'
-            '<b>%s</b><span>%s</span></button>'
-            % ("is-on" if on else "", key, key, "true" if on else "false", title, sub))
-
-sender_block = (
-  '<div data-pick-scope>'
-  + '<div class="srcpick" data-pick-group>'
-  + acct_option("guest", "Send as guest", "A number and a code", True)
-  + acct_option("acct", "I have an account", "Or make one now")
-  + '</div>'
-  + '<div data-pick-panel="guest" style="margin-top:12px">'
-    + inline_code("Your phone number", "gp", "0720 952 991")
-    + '<p class="tiny" style="margin:9px 0 0">No account is made. The code proves the number is yours, '
-      'which is how the pickup code and the tracking reach you.</p>'
-  + '</div>'
-  + '<div data-pick-panel="acct" hidden style="margin-top:12px"><div data-pick-scope>'
-    + '<div class="srcpick trip3" data-pick-group>'
-    + acct_option("ind", "Individual", "Phone", True)
-    + acct_option("biz", "Business", "Email")
-    + acct_option("new", "Create", "New account")
-    + '</div>'
-    + '<div data-pick-panel="ind" style="margin-top:11px">%s</div>'
-      % inline_code("Phone number", "ip", "0720 952 991")
-    + '<div data-pick-panel="biz" hidden style="margin-top:11px">'
-      + btn("Continue with Google", f("j5-01"), kind="quiet", icon="google")
-      + '<div class="stack" style="gap:10px;margin-top:10px">'
-        '<input class="field" type="email" placeholder="Work email" aria-label="Work email">'
-        '<input class="field" type="password" placeholder="Password" aria-label="Password">'
-        '</div>'
-      + '<p class="tiny" style="margin:9px 0 0">A business signing in here keeps this send and gains its '
-        'own questions &mdash; who it is from, who says where, who pays.</p>'
-    + '</div>'
-    + '<div data-pick-panel="new" hidden style="margin-top:11px">'
-      + '<div class="stack" style="gap:12px">%s</div>' % field("Your name", "nn", placeholder="James Odipo")
-      + '<div style="margin-top:11px">%s</div>' % inline_code("Phone number", "np")
-    + '</div>'
-  + '</div></div></div>')
-
+# ── j1-05 · details and pay, before anyone knows who you are ────────────────
 screen("j1-05", "Details &amp; pay",
   wizhead(3, "Pod &rarr; Pod")
   + sc(route_card("Wangige Center", "Upperhill Central",
-                  "Size M &middot; Standard &middot; <b>Ksh 100</b>", href=f("j1-02"))
-       + card('<h2 class="h-sm" style="margin:0">Who is sending</h2>'
-              + '<div style="margin-top:11px">%s</div>' % sender_block,
-              style="margin-top:12px;background:var(--page)")
+                  "Size M &middot; standard &middot; Pod &rarr; Pod &middot; <b>Ksh 100</b>",
+                  href=f("j1-02"))
+       + card('<h2 class="h-sm" style="margin:0">Sign in to send</h2>'
+              '<p class="small" style="margin:5px 0 0">A number and a code. Your send is already built '
+              '&mdash; it carries straight through.</p>'
+              + '<div style="margin-top:12px">%s</div>' % whopair("me")
+              + '<div style="margin-top:12px">%s</div>'
+                % phone_field("Phone number", "sp", placeholder="720 *** ***"),
+              style="margin-top:12px")
+       + card('<h2 class="h-sm" style="margin:0">Who are you sending to?</h2>'
+              + '<div class="stack" style="gap:12px;margin-top:11px">%s%s</div>'
+                % (field("Receiver&rsquo;s name", "rn", placeholder="Amin Mwangi"),
+                   phone_field("Receiver&rsquo;s phone number", "rp", placeholder="0722 118 640")),
+              style="margin-top:12px"))
+  + footer(paybar("100", "Send me a code", "+254700000000", f("j9-18"))))
+
+# ── j9-18 · the same screen, once the code has landed ───────────────────────
+screen("j9-18", "Details &amp; pay &mdash; signed in",
+  wizhead(3, "Pod &rarr; Pod")
+  + sc(route_card("Wangige Center", "Upperhill Central",
+                  "Size M &middot; standard &middot; Pod &rarr; Pod &middot; <b>Ksh 100</b>",
+                  href=f("j1-02"))
+       + '<div style="margin-top:12px">%s</div>' % verified_sender()
        + eyebrow("Recent receivers", "margin-top:14px")
        + '<div style="margin-top:8px">%s</div>' % faces()
-       + card('<h2 class="h-sm" style="margin:0">Receiver</h2>'
+       + card('<h2 class="h-sm" style="margin:0">Who are you sending to?</h2>'
               + '<div class="stack" style="gap:12px;margin-top:11px">%s%s</div>'
-                % (field("Receiver&rsquo;s name", "rn", "Amin Mwangi"),
-                   phone_field("Receiver&rsquo;s phone number", "rp", "0722 118 640")),
-              style="margin-top:12px")
-       + '<div style="margin-top:12px">%s</div>' % mpesa_cta("100", f("j1-08"))))
+                % (field("Receiver&rsquo;s name", "rn2", placeholder="Amin Mwangi"),
+                   phone_field("Receiver&rsquo;s phone number", "rp2", placeholder="0722 118 640"))
+              + '<div style="margin-top:14px">%s</div>'
+                % who_pays("100", f("j1-08"), f("j3-02")),
+              style="margin-top:12px"))
+  + footer(paybar("100", "Confirm drop", "+254720952991", f("j1-08"))))
 
 # ── j1-08 · booked, and what to do about it ──────────────────────────────────
 screen("j1-08", "Booked",

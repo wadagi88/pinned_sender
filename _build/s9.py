@@ -26,12 +26,19 @@ def pickfield(label, fid, options, panel=False):
 def boardrow(code, who, where, chip, href, action=None):
     return prow(code, who, where, chip, href=href, select=True, action=action)
 
+# A parcel floats on ADDRESS KNOWN + GOODS OFF. Those are two different
+# reasons not to be moving, and they used to look identical on this board —
+# four rows all reading "Created", which told a counter nothing about which
+# one needed chasing and which was simply under way.
 CREATED = (
-  boardrow("PN-7K21MD", "To Amin Mwangi &middot; 0722 118 640", "Waiting on the receiver",
-           st_chip("Created", "quiet"), f("j9-08"),
+  boardrow("PN-7K21MD", "To Amin Mwangi &middot; 0722 118 640", "No address yet &mdash; not moving",
+           st_chip("Waiting on them", "await"), f("j9-08"),
            action=live_status("Choice link sent 14 min ago &middot; not opened yet"))
-  + boardrow("PN-3LQ88X", "To Faith Atieno &middot; Ruaka", "Address answered &mdash; ready to drop",
-             st_chip("Created", "quiet"), f("j9-08"))
+  + boardrow("PN-9ZK33T", "To Grace Wanjiku &middot; Kilimani", "Goods to accept &mdash; not moving",
+             st_chip("Waiting on them", "await"), f("j9-08"),
+             action=live_status("Goods KES 2,400 &middot; a goods notification waits; a trip fee never does"))
+  + boardrow("PN-3LQ88X", "To Faith Atieno &middot; Ruaka", "Address known, no goods &mdash; scheduled",
+             st_chip("Scheduled", "transit"), f("j9-08"))
   + boardrow("PN-5TY09B", "To Peter Kamau &middot; Kilimani Pod", "Code written, not dropped yet",
              st_chip("Created", "quiet"), f("j9-08"))
   + boardrow("PN-2QW81C", "To Jane Njeri &middot; Runda", "Needs a phone number",
@@ -42,7 +49,10 @@ MOVING = (
            st_chip("In transit", "transit"), f("j2-08"),
            action=live_status("3.4 km from Mirema Drive &middot; ETA 11:15 AM"))
   + boardrow("PN-9XW21K", "To Amin Mwangi &middot; Upperhill", "Goods Ksh 2 400 &mdash; code held",
-             st_chip("In transit", "transit"), f("j3-04")))
+             st_chip("In transit", "transit"), f("j3-04"))
+  + boardrow("PN-6HJ04R", "To Kelvin Deche &middot; Westlands", "Says he has paid the goods",
+             st_chip("Code held", "await"), f("j3-04"),
+             action=live_status("Claimed, not confirmed &middot; only you can clear it")))
 
 ARRIVED = (
   boardrow("PN-9TR40B", "To Peter Kamau &middot; Ruaka Pod", "Free until 4:10 PM",
@@ -57,7 +67,7 @@ INCOMING = boardrow("PN-8LK21D", "Returned by Faith Atieno", "Back at Wangige Ce
 
 screen("j9-03", "Parcels &middot; board",
   appbar("Parcels", right="Export")
-  + inpage_tabs([("new", "Created", "4"), ("mov", "In transit", "2"),
+  + inpage_tabs([("new", "Created", "5"), ("mov", "In transit", "3"),
                  ("arr", "Arrived", "3"), ("inc", "Incoming", "1")], "new")
   + sc(tabpanel("new", CREATED, on=True) + tabpanel("mov", MOVING)
        + tabpanel("arr", ARRIVED) + tabpanel("inc", INCOMING),
@@ -194,7 +204,7 @@ screen("j9-08", "Notified",
      + card(eyebrow("Where this goes next")
             + '<div style="margin-top:12px">%s</div>' % journey([
                 ("Notified", "Just now", "done"),
-                ("Amin accepts", "Confirms where it goes, and pays what he owes", "now"),
+                ("Amin accepts", "Goods are owed, so this one waits for him", "now"),
                 ("You drop it", "Wangige Center, bay M", "todo"),
                 ("A runner collects it", "You can track him from here", "todo"),
                 ("In transit to Amin", "Live position and ETA", "todo"),
@@ -203,7 +213,13 @@ screen("j9-08", "Notified",
      + '<div style="margin-top:13px">%s</div>'
        % money("Trip, covered by you", "Ksh 100", "On this week&rsquo;s delivery bill", tone="trip")
      + '<div style="margin-top:9px">%s</div>'
-       % money("Goods, owed to you", "KES 2,400", "Paid to your till, confirmed by you", tone="goods"))
+       % money("Goods, owed to you", "KES 2,400", "Paid to your till, confirmed by you", tone="goods")
+     + '<div class="card" style="margin-top:13px;background:var(--page)">'
+       '<div class="row gap-12" style="align-items:flex-start">%s<span class="tiny">'
+       '<b>Goods are on, so this one waits for Amin.</b> With goods off and the address known, a '
+       'notification floats the moment you send it &mdash; whoever is paying the trip. The fee mode '
+       'has never been what holds a parcel still.</span></div></div>'
+       % ico("info", "width:16px"))
   + footer(btn("Notify another customer", f("j9-04"), icon="bellplus")
            + '<div style="margin-top:9px">%s</div>' % btn("Back to the board", f("j9-03"), kind="secondary")))
 
@@ -422,3 +438,125 @@ screen("j9-17", "Business account",
        cls="has-tabbar", style="padding:0"),
   tabbar_name="Account", tabs="biz")
 import sslib; print("J9 done, total", len(sslib._written))
+
+
+# ── j9-20 · the message that asks, with the number in it ───────────────────
+# Retargeted. Live fires this on awaiting_receiver_acceptance?, which on main
+# still means "individual, pay on delivery". Under the revised rule that case
+# never waits, so the trigger is GOODS ACCEPTANCE PENDING and the thing being
+# accepted is the goods, not the delivery fee.
+#
+# What survives untouched is the ordering: the amount comes BEFORE the link.
+# Somebody asked to pay for something they did not arrange needs the number
+# first, not after a tap.
+screen("j9-20", "SMS &middot; goods to accept",
+  sc(eyebrow("Goods are owed &mdash; waiting on the receiver", "color:var(--ink-soft)")
+     + '<div class="sms" style="margin-top:14px"><div class="from">PINNEDFLOW</div>'
+       '<p>Hi Amin &mdash; Sokoni Traders has a parcel for you through Pinned (P7K21).<br><br>'
+       'Goods are <b>KES 2,400</b>, paid to Sokoni Traders directly.<br><br>'
+       'Accept and confirm where to bring it: <span class="pink">pinnedflow.app/p/7K21MD</span><br><br>'
+       'Nothing is sent until you accept. The request expires in 24 hours.</p></div>'
+     + card('<div class="row gap-12" style="align-items:flex-start">%s<span class="tiny">'
+            '<b>The amount comes before the link.</b> Someone asked to pay for something they did not '
+            'arrange needs the number first &mdash; not after a tap, and not on a page they have to be '
+            'persuaded to open.</span></div>' % ico("info", "width:16px"),
+            style="margin-top:14px;background:#fff")
+     + card('<div class="row gap-12" style="align-items:flex-start">%s<span class="tiny">'
+            'Sent <b>once</b>, guarded by a <code>receiver_acceptance_requested</code> event. A second '
+            'copy of this message reads as a debt collector.</span></div>' % ico("bell", "width:16px"),
+            style="margin-top:9px;background:#fff"),
+     style="background:#E4E7EB")
+  + footer(btn("Open the link", f("j9-19"), icon="arrow")))
+
+
+# ── j9-21 · what a business may still change, and why ──────────────────────
+def window(title, state, tone, body):
+    bg, bd, fg = {"open": ("#EEF5D8", "#DCE9BC", "#3F5A0F"),
+                  "shut": ("var(--page)", "var(--line)", "var(--ink-soft)")}[tone]
+    return ('<div class="card" style="margin-top:12px;background:%s;border-color:%s">'
+            '<div class="between"><span class="bold" style="font-size:13.5px">%s</span>'
+            '<span class="tagpill" style="color:%s">%s</span></div>%s</div>'
+            % (bg, bd, title, fg, state, body))
+
+screen("j9-21", "What you can still change",
+  appbar("PN-7K21MD", back=f("j9-03"), right="Notified 14 min ago")
+  + sc(card('<div class="between">%s<span class="tiny">Not accepted</span></div>'
+            % st_chip("Waiting on them", "await"))
+       + '<div style="margin-top:12px">%s</div>'
+         % route_card("Wangige Center", "No address yet", "To Amin Mwangi &middot; goods KES 2,400")
+       + window("Where it goes", "Open", "open",
+                '<p class="tiny" style="margin:8px 0 0">Notified, no address, not picked up &mdash; so you '
+                'may fill it in yourself. They can still move it 500 m when they confirm.</p>'
+                + '<div style="margin-top:10px">%s</div>'
+                  % inp("addr9", "Delivery address", placeholder="Street, estate or building"))
+       + window("Goods", "Open", "open",
+                '<p class="tiny" style="margin:8px 0 0">Open because <b>you</b> would be filling the '
+                'address in. An address the business set does not close this window &mdash; the receiver '
+                'has still confirmed nothing. It shuts the moment they do.</p>'
+                + '<div style="margin-top:10px">%s</div>'
+                  % money("Goods owed to you", "KES 2,400", "Your till &middot; confirmed by you",
+                          tone="goods"))
+       + window("Who pays the trip", "Covered", "shut",
+                '<div class="pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">'
+                '<span class="fpill is-on">Covered by business</span>'
+                '<button type="button" class="fpill" data-fee="pay_now">Pay now</button>'
+                '<button type="button" class="fpill" disabled '
+                'title="The receiver was told delivery is free. Charging them now isn&rsquo;t something '
+                'they can agree to.">Pay on delivery</button></div>'
+                + '<p class="tiny" style="margin:9px 0 0">A change that is not allowed is shown '
+                  '<b>disabled with its reason</b>, never as an option that errors on submit. The reason '
+                  'here: <i>&ldquo;The receiver was told delivery is free. Charging them now isn&rsquo;t '
+                  'something they can agree to.&rdquo;</i></p>')
+       + card('<div class="row gap-12" style="align-items:flex-start">%s<span class="tiny">'
+              '<b>Note for the devs.</b> <code>ALLOWED_FEE_MODE_CHANGES</code> currently permits every '
+              'transition from every mode, so no change is actually blocked and this reason cannot be '
+              'reached. Either the list needs narrowing after notification &mdash; which its own copy '
+              'implies &mdash; or the copy is dead.</span></div>' % ico("alert", "width:16px"),
+              style="margin-top:14px;background:#FFF6E6;border-color:#EEDCB4"))
+  + footer(btn("Save changes", f("j9-03"), icon="check")))
+
+
+# ── j9-22 · the only person who can release a goods hold ───────────────────
+# Goods money never touches Pinned. It moves on the seller's own till, so
+# Pinned cannot see it, cannot confirm it and must never record it: a
+# `payments` row feeds settlements and is Pinned's revenue, and this is not
+# Pinned's revenue.
+#
+# Which leaves one person who can say the money arrived — the seller. The
+# receiver may claim it and the runner may attest to having seen it, and
+# NEITHER releases anything. That is the whole screen.
+def attest(icon, who, what, when, tone="quiet"):
+    bg = "#fff" if tone == "quiet" else "#EEF5D8"
+    return ('<div class="row gap-12" style="align-items:flex-start;padding:11px 12px;background:%s;'
+            'border:1px solid var(--line);border-radius:8px">%s<span class="grow">'
+            '<span class="bold" style="display:block;font-size:13px">%s</span>'
+            '<span class="tiny">%s</span></span><span class="tiny" style="white-space:nowrap">%s</span>'
+            '</div>' % (bg, ico(icon, "width:16px"), who, what, when))
+
+screen("j9-22", "Confirm the goods money",
+  appbar("PN-6HJ04R", back=f("j9-03"), right="Code held")
+  + sc(card('<div class="between">%s<span class="tiny">Claimed, not confirmed</span></div>'
+            % st_chip("Code held", "await"))
+       + '<div style="margin-top:12px">%s</div>'
+         % route_card("Wangige Center", "Westlands, Mpaka Road",
+                      "To Kelvin Deche &middot; Brian O. at the door")
+       + '<div style="margin-top:12px">%s</div>'
+         % money("Goods owed to you", "KES 2,400", "Your till &middot; Send Money 0712 *** 567",
+                 tone="goods")
+       + eyebrow("What you have been told", "margin-top:16px")
+       + '<div class="stack" style="gap:8px;margin-top:8px">%s%s</div>'
+         % (attest("person", "Kelvin says he has paid", "Send Money, KES 2,400", "11:02"),
+            attest("truck", "Brian saw a confirmation", "Shown at the door, not verified", "11:04"))
+       + card('<div class="row gap-12" style="align-items:flex-start">%s<span class="tiny">'
+              '<b>Neither of those releases anything.</b> A claim and a runner&rsquo;s word are what you '
+              'weigh &mdash; they are not the money arriving. Only you can see your till, so only you can '
+              'say it did.</span></div>' % ico("lock", "width:16px"),
+              style="margin-top:12px;background:var(--page)")
+       + card('<div class="row gap-12" style="align-items:flex-start">%s<span class="tiny">'
+              'Pinned never sees this money and never records it. Confirming here releases Kelvin&rsquo;s '
+              'handover code and nothing else &mdash; no receipt, no payment on your Pinned bill, because '
+              'this was never Pinned&rsquo;s to take.</span></div>' % ico("info", "width:16px"),
+              style="margin-top:9px;background:var(--page)"))
+  + footer(btn("The money is in &mdash; release his code", f("j3-07"), kind="dark", icon="check")
+           + '<div style="margin-top:9px">%s</div>'
+             % btn("Not yet &mdash; keep it held", f("j9-03"), kind="secondary")))

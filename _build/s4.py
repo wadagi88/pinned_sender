@@ -205,6 +205,49 @@ screen("j4-08", "Claim in the app",
   + footer(btn("Claim this parcel", f("j4-01"), icon="arrow")
            + '<p class="tiny center" style="margin:10px 0 0">Claiming creates an individual account. '
              'You can send from it straight away.</p>'))
+PIN = """<svg width="17" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0C3.6 0 0 3.5 0 7.9 0 13.6 8 20 8 20s8-6.4 8-12.1C16 3.5 12.4 0 8 0z" fill="currentColor"/><circle cx="8" cy="7.7" r="2.9" fill="#fff"/></svg>"""
+
+
+# ── j9-19 · the receiver confirms where it is coming ───────────────────────
+# Their own page: no login, no app. The sender guessed at the address and the
+# page says so. They may move it within 500 m and the price does not follow —
+# a price that moved with a correction would make correcting it a risk.
+#
+# REVISED RULE (2026-11-24): this is refinement on a LIVE trip, not a gate.
+# The runner is already coming. Nothing on this screen may say otherwise.
+screen("j9-19", "Confirm your delivery address",
+  '  <div class="between pad" style="flex:none;padding-top:4px;padding-bottom:12px;background:#fff;'
+  'border-bottom:1px solid var(--line)">'
+  '<span class="row gap-4"><span style="font-size:17px;font-weight:600;letter-spacing:-.02em">Pinned'
+  '</span><span class="pink" style="font-size:11px;font-weight:600;letter-spacing:.1em">FLOW</span></span>'
+  '<a href="@APP@" class="btn btn-secondary btn-sm" style="width:auto;padding:0 14px">Use app</a></div>\n'
+    .replace("@APP@", f("j4-08"))
+  + sc('<section class="pcpanel" data-confirm-address>'
+       + '<div class="pcstep">Confirm &middot; Where to bring it</div>'
+       + '<h1 class="pch">Confirm your delivery address</h1>'
+       + '<div class="pcaddrlabel">Your delivery address</div>'
+       + '<div class="pcfield"><span class="mk">@PIN@</span>'
+         '<input type="text" value="Kileleshwa, Gatundu Road" aria-label="Your delivery address" '
+         'data-pc-input>'
+         '<button type="button" data-pc-edit aria-label="Edit address">@EDIT@</button>'
+         '<button type="button" data-pc-clear aria-label="Clear delivery address">@X@</button></div>'
+       + '<p class="pcaddrhint">James set this address &mdash; edit or clear it if it&rsquo;s not you. '
+         'You can move it up to <b>500 m</b>; the price stays the same.</p>'
+       + '<button type="button" class="pcuseloc" data-pc-locate>@PIN2@'
+         '<span data-pc-locate-label>Use my current location</span></button>'
+       + '<p class="pcerror" data-pc-error hidden>That&rsquo;s more than 500 m from the address James '
+         'set. Please contact James to change it.</p>'
+       + '<div class="pcband"><div><div class="gl">Your delivery</div>'
+         '<div class="gs">Nothing to pay &mdash; James settled the trip</div></div>'
+         '<div class="gp">&#10003; Paid</div></div>'
+       + '<div style="margin-top:14px">@CTA@</div>'
+       + '<p class="pcnote">No app, no account. Your handover code is on the tracking screen.</p>'
+       + '</section>',
+       style="background:#E4E7EB")
+    .replace("@PIN@", PIN).replace("@PIN2@", PIN.replace('width="17" height="20"', 'width="13" height="15"'))
+    .replace("@EDIT@", ico("pin", "width:13px")).replace("@X@", "&times;")
+    .replace("@CTA@", btn("Confirm &amp; track", f("j4-07"), icon="arrow")))
+
 import sslib; print("J4 done, total", len(sslib._written))
 
 

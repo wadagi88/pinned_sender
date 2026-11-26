@@ -4,7 +4,7 @@ import io, os, re
 
 OUT = os.environ.get("PROTO_OUT") or os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-V = "35"   # bump whenever app.css or sender.js changes, or browsers serve the old one
+V = "42"   # bump whenever app.css or sender.js changes, or browsers serve the old one
 
 SLUG = {
  "j0-01":"login","j0-03":"signup","j0-04":"signup-business",
@@ -21,7 +21,7 @@ SLUG = {
  "j8-01":"account","j8-03":"business-details","j9-03":"parcel-board","j9-04":"notify-who",
  "j9-05":"notify-who-handler","j9-08":"notified",
  "j9-09":"verify-scan","j9-10":"verify-confirmed","j9-11":"check-price","j9-12":"activity",
- "j9-13":"notifications","j9-14":"delivery-bills","j9-15":"branches-staff","j9-16":"insights","j9-17":"business-account",
+ "j9-13":"notifications","j9-14":"delivery-bills","j9-15":"branches-staff","j9-16":"insights","j9-17":"business-account","j9-18":"details-signed-in","j9-19":"confirm-address","j9-20":"sms-accept","j9-21":"still-changeable","j9-22":"goods-confirm",
 }
 def f(sid): return "%s-%s.html" % (sid, SLUG[sid])
 
@@ -41,7 +41,7 @@ ORDER = [
  "j5-08", "j5-09", "j6-01", "j6-02", "j6-03", "j6-04", "j6-05", "j6-06", "j6-07", "j9-14",
  "j9-15", "j9-16", "j9-04", "j9-05", "j9-06", "j9-07", "j9-08", "j9-02", "j9-03", "j9-09",
  "j9-10", "j9-11", "j9-13",
- "j9-17",
+"j9-17", "j9-18", "j9-19", "j9-20", "j9-21", "j9-22",
 ]
 NUM = {sid: i + 1 for i, sid in enumerate(ORDER)}
 assert len(NUM) == len(ORDER), "a screen is numbered twice"
@@ -290,7 +290,10 @@ def statetabs(active, items, four=True):
                        for lab, n, href in items)))
 
 def wizhead(step, mode):
-    names = ["Route", "Size &amp; speed", "Details &amp; pay"]
+    """Live names the first step after the route it produced — "Doorstep ->
+    Doorstep", not "Route" — so the crumb and the badge say the same thing and
+    the mode is never out of sight."""
+    names = [mode, "Size &amp; speed", "Details &amp; pay"]
     cs = []
     for i, n in enumerate(names, 1):
         cls = "is-done" if i < step else ("is-on" if i == step else "")
@@ -327,8 +330,9 @@ def st_chip(label, tone):
 
 def route_card(frm, to, meta=None, href=None, from_net="locker", to_net="locker"):
     """The route, stated the same way at every point of a parcel's life.
-    Each leg carries its own network colour: green for a Pod, orange for a
-    door, so a Pod-to-door send reads green above orange."""
+    Shape says which end: a filled dot starts, a ring lands. The network
+    colours the live build dropped are kept as classes so nothing downstream
+    breaks, but they no longer carry meaning."""
     m = '<div class="meta">%s</div>' % meta if meta else ""
     edit = ('<span class="edit">Edit %s</span>' % ico("chevron", "width:12px")) if href else ""
     inner = ('<div class="leg"><span class="mk mk-from net-%s"></span>'
@@ -537,67 +541,120 @@ def barchart(title, sub, values, labels, w=318, h=104):
 
 
 # ── the two ends of a send, as sections ──────────────────────────────────────
-def endtab(kind, which, label, on):
-    return ('<button class="end%s" type="button" data-%s-tab="%s" aria-pressed="%s">%s</button>'
-            % (" is-on" if on else "", kind, which, "true" if on else "false", label))
+def runchip(n=10):
+    return ('<div class="runchip">@I@<span>@N@ runners nearby</span></div>'
+            .replace("@I@", ico("boda", "width:16px")).replace("@N@", str(n)))
 
-def route_block(origin="pod", dest="pod", on_navy=False, pod_name="Wangige Center", pod_km="0.4 km",
-                counts=(12, 5, 4, 2), origin_addr="", origin_locked=False, dest_value=""):
-    """From and To as a matched pair. Shape says which end (dot starts, ring
-    lands); colour says which network carries it (green lockers, orange
-    riders). The nearest Pod is offered but not assumed: the bay counts wait
-    until one is locked in. The destination is typed, never volunteered."""
-    modes = {("pod","pod"): "Pod &rarr; Pod", ("pod","door"): "Pod &rarr; Door",
-             ("loc","pod"): "Pickup &rarr; Pod", ("loc","door"): "Pickup &rarr; Door"}
-    chev = ico("chevron", "width:16px;opacity:.55")
-    row_bg = "rgba(255,255,255,.12)" if on_navy else "#fff"
-    row_ink = "#fff" if on_navy else "var(--ink)"
-    net_from = "locker" if origin == "pod" else "runner"
-    net_to = "locker" if dest == "pod" else "runner"
+def sheet_head(mode, step="1 of 3", login_href=None):
+    log = '<a class="pill" href="@H@">Log in</a>'.replace("@H@", login_href) if login_href else ""
+    return ('<div class="sheethead"><h2>Send Now</h2>'
+            '<span class="modechip" data-seam-pill>@M@</span>@L@<span class="step">@S@</span></div>'
+            .replace("@M@", mode).replace("@L@", log).replace("@S@", step))
 
-    pod_row = ('<button type="button" data-pod-row class="row gap-12" style="width:100%%;padding:12px 13px;'
-               'background:%s;border:0;border-radius:8px;font-family:inherit;cursor:pointer;text-align:left">%s'
-               '<span class="grow" style="font-size:13.5px;color:%s"><span data-pod-name>%s</span> '
-               '<span style="opacity:.7">%s</span></span>%s</button>'
-               % (row_bg, ico("locker", "width:17px;color:%s" % ("#A9D355" if on_navy else "var(--lockline)")),
-                  row_ink, pod_name, pod_km, chev)
-               + '<p class="pendingpick" data-pick-pending%s>%s Nearest to you &mdash; tap to lock it in</p>'
-                 % ("" if not origin_locked else " hidden", ico("info", "width:13px"))
-               + '<p class="lockedpick" data-pick-locked%s>%s Locked in</p>'
-                 % ("" if origin_locked else " hidden", ico("check", "width:13px")))
+# Live's four strings. Note the irregularity, which is production's and not a
+# transcription slip: the same address origin is "Pickup" into a Pod and
+# "Doorstep" into a door.
+MODE_LABEL = {("pod", "pod"): "Pod &rarr; Pod", ("pod", "door"): "Pod &rarr; Doorstep",
+              ("loc", "pod"): "Pickup &rarr; Pod", ("loc", "door"): "Doorstep &rarr; Doorstep"}
 
-    loc_panel = ('<button type="button" class="locbtn" data-locate>%s'
-                 '<span class="grow">Use my current location</span>%s</button>'
-                 % (ico("crosshair", "width:18px"), ico("chevron", "width:15px")))
+def live_ends(from_value="", from_area="Guango Estate, Muchatha", pods=(),
+              to_value="", origin="loc", dest="pod", await_origin=False):
+    """One field per end. The chips under From are the Pods we are entitled to
+    offer, because the phone knows where it is; To stays a search, because
+    where the receiver lives is not ours to guess.
 
+    `await_origin` renders the To end but holds it INERT until a From is set —
+    one question at a time. Live passes it on the hero and not inside the full
+    wizard, where the step header already frames both ends. It is a staging
+    rule, not an auth rule: it applies signed in or out."""
+    chips = "".join(
+        '<button type="button" class="podchip" data-podpick="@N@">@P@ @N@ (@D@)</button>'
+        .replace("@N@", n).replace("@D@", d).replace("@P@", ico("pin", "width:13px"))
+        for n, d in pods)
+    fromfield = (
+      '<div class="endfield"><div class="f">'
+      '<span data-from-value@E@>@V@</span>'
+      '<button type="button" class="clear" data-from-clear aria-label="Clear">&times;</button></div>'
+      '<button type="button" class="loc" data-locate>@C@ My location</button></div>'
+      .replace("@E@", "" if from_value else ' class="ph"')
+      .replace("@V@", from_value or "Where is it now?")
+      .replace("@C@", ico("crosshair", "width:15px")))
+    tofield = ('<div class="searchfield" data-to-field>@I@<span data-to-value@E@>@V@</span></div>'
+               '<button type="button" class="endswitch" data-to-door>'
+               '&larr; Send it to their door instead</button>'
+               .replace("@I@", ico("locker", "width:17px"))
+               .replace("@E@", "" if to_value else ' class="ph"')
+               .replace("@V@", to_value or "Search a pod or area"))
     return (
-      '<div class="route2%s" data-endpicker data-origin="%s" data-dest="%s" data-origin-addr="%s" '
-      'data-origin-pod="%s" data-dest-value="%s"%s>'
-      % (" on-navy" if on_navy else "", origin, dest, origin_addr, pod_name, dest_value,
-         ' data-origin-locked="1"' if origin_locked else "")
-      + '<section class="endsec endsec-from" data-net="%s">' % net_from
-      + '<div class="endhead"><span class="mk mk-from"></span><span class="lab">From</span></div>'
-      + '<div class="ends">%s%s</div>'
-        % (endtab("origin", "pod", "A Pod", origin == "pod"),
-           endtab("origin", "loc", "My location", origin == "loc"))
-      + '<div style="margin-top:9px" data-origin-panel="pod"%s>%s</div>'
-        % ("" if origin == "pod" else " hidden", pod_row)
-      + '<div style="margin-top:9px" data-origin-panel="loc"%s>%s</div>'
-        % ("" if origin == "loc" else " hidden", loc_panel)
-      + '<div style="margin-top:9px" data-bays%s>%s</div>'
-        % ("" if (origin == "pod" and origin_locked) else " hidden", bays(counts, dark=on_navy))
-      + '</section>'
-      + '<div class="seam"><span class="pill" data-seam-pill>%s</span></div>' % modes[(origin, dest)]
-      + '<section class="endsec endsec-to" data-net="%s">' % net_to
-      + '<div class="endhead"><span class="mk mk-to"></span><span class="lab">To</span></div>'
-      + '<div class="ends">%s%s</div>'
-        % (endtab("dest", "pod", "At their Pod", dest == "pod"),
-           endtab("dest", "door", "At their door", dest == "door"))
-      + '<div style="margin-top:9px" data-dest-panel="pod"%s></div>'
-        % ("" if dest == "pod" else " hidden")
-      + '<div style="margin-top:9px" data-dest-panel="door"%s></div>'
-        % ("" if dest == "door" else " hidden")
-      + '</section></div>')
+      '<div class="route2" data-endpicker data-origin="@O@" data-dest="@D@"@AWR@@FS@@TS@>'
+      '<section class="endsec endsec-from">'
+      '<div class="endhead"><span class="mk mk-from"></span><span class="lab">From</span></div>'
+      '@FF@'
+      '<p class="toprow">Top pods near <span data-from-area>@A@</span>:</p>'
+      '<div class="podchips">@CH@</div>'
+      '</section>'
+      '<div class="seam"><span class="pill" data-seam-pill>@M@</span></div>'
+      '<section class="endsec endsec-to">'
+      '<div class="endhead"><span class="mk mk-to"></span><span class="lab">To</span></div>'
+      '@TF@</section></div>'
+      .replace("@DIM@", " is-dim" if (await_origin and not from_value) else "")
+      .replace("@AW@", "")
+      .replace("@O@", origin).replace("@D@", dest).replace("@FF@", fromfield)
+      .replace("@A@", from_area).replace("@CH@", chips).replace("@TF@", tofield)
+      .replace("@AWR@", " data-await-origin" if await_origin else "")
+      .replace("@FS@", " data-from-set" if from_value else "")
+      .replace("@TS@", " data-to-set" if to_value else "")
+      .replace("@M@", MODE_LABEL[(origin, dest)]))
+
+def price_card(amount, sub, shown=False):
+    """The price belongs on the route step, the moment both ends resolve —
+    and it is stated the same way here as on the step that refines it, so a
+    sender meets one price component, not two."""
+    return ('<div data-price-card%s style="margin-top:12px">%s</div>'
+            % ("" if shown else " hidden", price_lock(amount, sub)))
+
+def paybar(amount, label, number, href):
+    """Live rewrites this button by who is paying: `Pay <amount>` when the
+    sender settles, `Send request` when the receiver does — because in the
+    second case nothing is charged to anybody here."""
+    return ('<a class="paybar" href="@H@" data-paybar><span class="badge">M-PESA</span>'
+            '<span class="tx"><b data-pay-main>Pay KSh @A@ &middot; @L@</b>'
+            '<span data-pay-sub>STK push &rarr; @N@</span></span>@I@</a>'
+            .replace("@H@", href).replace("@A@", amount).replace("@L@", label)
+            .replace("@N@", number).replace("@I@", ico("arrow", "width:20px")))
+
+def who_pays(amount, pay_href, request_href, number="+254720952991"):
+    """Two pills, not three modes. The individual surface offers only the two
+    that make sense to a person sending their own parcel, and it NEVER shows
+    the stored token: `covered` is "I pay now" here and "Covered by business"
+    on a business surface — same two booleans, different word by actor.
+
+    The third mode, `pay_now`, means the RECEIVER pays before the parcel
+    exists. It is not offered here because that is not what Send Now does.
+
+    The consequence line appears for one option only. "I pay now" needs no
+    explanation; handing the fee to someone else does."""
+    return ('<div class="whopays" data-feemode data-amount="@A@" data-number="@N@" '
+            'data-pay-href="@PH@" data-request-href="@RH@">'
+            '<span class="k">Who pays</span>'
+            '<div class="pills" role="radiogroup" aria-label="Who pays for delivery">'
+            '<button type="button" class="fpill is-on" data-fee="covered" aria-pressed="true">'
+            'I pay now</button>'
+            '<button type="button" class="fpill" data-fee="pay_on_delivery" aria-pressed="false">'
+            'They pay</button></div>'
+            '<p class="feenote" data-fee-note hidden>Their code is held until they pay.</p>'
+            '</div>'
+            .replace("@A@", amount).replace("@N@", number)
+            .replace("@PH@", pay_href).replace("@RH@", request_href))
+
+def whopair(sel="me"):
+    return ('<div class="whopair" data-pick-group>'
+            '<button type="button" class="@A@" data-pick-one="me" data-shows="me" aria-pressed="@PA@">'
+            '<b>Myself</b><span>Send your own parcels</span></button>'
+            '<button type="button" class="@B@" data-pick-one="biz" data-shows="biz" aria-pressed="@PB@">'
+            '<b>A business</b><span>Send to your customers</span></button></div>'
+            .replace("@A@", "is-on" if sel == "me" else "").replace("@PA@", str(sel == "me").lower())
+            .replace("@B@", "is-on" if sel == "biz" else "").replace("@PB@", str(sel == "biz").lower()))
 
 def mode_cta(href_pod, href_loc, origin="pod"):
     """One button whose label and destination follow the derived mode."""
@@ -751,7 +808,7 @@ def live_status(text):
 
 
 # ── size, speed and the price they produce ───────────────────────────────────
-SIZES = [("S", "Shoe box", 0.8), ("M", "Laptop bag", 1.0), ("L", "Backpack", 1.3), ("XL", "Suitcase", 1.7)]
+SIZES = [("S", "Shoe box", 0.8), ("M", "Laptop bag", 1.0), ("L", "Backpack", 1.3), ("XL", "Suitcase / Heavy", 1.7)]
 SPEEDS = [("overnight", "Overnight", "By morning", 0.9, "&times;0.90 &middot; best price"),
           ("standard", "Standard", "Same day", 1.0, "&times;1.00 &middot; baseline"),
           ("priority", "Priority", "Sooner today", 1.2, "&times;1.20"),

@@ -152,7 +152,7 @@ screen("j7-06", "Cancel and refund",
 
 # ── j7-07 ────────────────────────────────────────────────────────────────────
 screen("j7-07", "Not live here yet",
-  wizhead(1, "Pickup &rarr; Door")
+  wizhead(1, "Doorstep &rarr; Doorstep")
   + sc('<div class="route2">'
        + end_section("to",
            ends("At their Pod", "At their door", "At their door")

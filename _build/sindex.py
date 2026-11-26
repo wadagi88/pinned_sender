@@ -7,13 +7,15 @@ from sslib import f, OUT, V, SLUG, NUM, ORDER
 # — a send, and getting an account — and the rest are arranged by who is doing
 # the thing rather than by which journey they were drawn in.
 SECTIONS = [
- ("1", "The send", "An individual has a thing in their hand, so the route comes first. Four screens: the "
+ ("1", "The send", "An individual has a thing in their hand, so the route comes first. Brought into line with "
+  "the live sender, 2026-11-24. "
   "map settles both ends, size and speed settle the price, one screen takes the sender and the money, and "
   "booked tells you what to actually do next.",
-  [("j1-01", "First run", "Two doors: start, or sign in"),
-   ("j1-02", "The map", "Live, and the pair works here"),
+  [("j1-01", "Splash", "The carousel, back from retirement"),
+   ("j1-02", "The map", "One field an end, mode derived"),
    ("j1-04", "Size &amp; speed", "Ends on the price"),
-   ("j1-05", "Details &amp; pay", "Guest, account or new &mdash; without leaving"),
+   ("j1-05", "Details &amp; pay", "Myself or a business, then the code"),
+   ("j9-18", "Details &amp; pay &mdash; signed in", "Verified, and who pays on collection"),
    ("j1-08", "Booked", "Label it, walk there, open the bay")]),
 
  ("2", "Getting an account", "Two doors and no code screens: the field that asked for the number grows "
@@ -57,6 +59,7 @@ SECTIONS = [
    ("j4-06", "SMS &mdash; no account", "The PIN is in the message"),
    ("j4-07", "Public page (web)", "No login, with Use app"),
    ("j4-08", "Claim in the app", "Matched on phone number"),
+   ("j9-19", "Confirm your address", "Theirs to move, within 500 m"),
    ("j7-04", "Report a problem", "Five ways it goes wrong"),
    ("j7-05", "Under investigation", "Charges stop while it is open")]),
 
@@ -85,7 +88,10 @@ SECTIONS = [
   [("j9-04", "Notify &mdash; business", "From, receiver, where, size, money"),
    ("j9-05", "Notify &mdash; station", "Four fields: it is someone else&rsquo;s parcel"),
    ("j9-08", "Notified", "And who is waiting on whom"),
-   ("j9-03", "The board", "Four states, one screen")]),
+   ("j9-03", "The board", "Four states, one screen"),
+   ("j9-21", "What you can still change", "Three windows, and why each is open"),
+   ("j9-22", "Confirm the goods money", "Only the seller can see their own till"),
+   ("j9-20", "SMS &mdash; goods to accept", "The amount before the link")]),
 
  ("7", "What every type gets", "Three things above every home, for an individual, a business and a station "
   "alike.",
@@ -174,15 +180,16 @@ html = '''<!doctype html>
   <h2><span class="n plain">&#8644;</span> Four modes, two questions</h2>
   <p class="sublede">
     Nobody picks a mode from a list. Both ends answer the same question &mdash; <b>a Pod, or an address?</b>
-    &mdash; and the mode is whatever the pair adds up to. Shape says which end (a filled dot starts, a ring
-    lands); colour says which network carries it. It is settled on the map, which is why there is no route
-    step of its own.
+    &mdash; and the mode is whatever the pair adds up to. There are no tabs: the mode comes from <i>what you
+    put in each field</i>. Shape says which end (a filled dot starts, a ring lands); <b>colour says which
+    end, not which network</b> &mdash; green From, orange To &mdash; which is how live reads.
+    <b>&ldquo;Doorstep&rdquo; is the noun; &ldquo;At their door&rdquo; is the tab.</b> Deliberately different.
   </p>
   <div class="law">
     <div class="lawrow"><span class="pair"><span class="mk mk-from net-locker"></span><span class="arr">&rarr;</span><span class="mk mk-to net-locker"></span></span><span class="t">Pod to Pod</span><span class="k">pod_to_pod</span></div>
-    <div class="lawrow"><span class="pair"><span class="mk mk-from net-locker"></span><span class="arr">&rarr;</span><span class="mk mk-to net-runner"></span></span><span class="t">Pod to their door</span><span class="k">pod_to_user</span></div>
-    <div class="lawrow"><span class="pair"><span class="mk mk-from net-runner"></span><span class="arr">&rarr;</span><span class="mk mk-to net-locker"></span></span><span class="t">Pickup to a Pod</span><span class="k">user_to_pod</span></div>
-    <div class="lawrow"><span class="pair"><span class="mk mk-from net-runner"></span><span class="arr">&rarr;</span><span class="mk mk-to net-runner"></span></span><span class="t">Pickup to their door</span><span class="k">user_to_user</span></div>
+    <div class="lawrow"><span class="pair"><span class="mk mk-from net-locker"></span><span class="arr">&rarr;</span><span class="mk mk-to net-runner"></span></span><span class="t">Pod to Doorstep</span><span class="k">pod_to_user</span></div>
+    <div class="lawrow"><span class="pair"><span class="mk mk-from net-runner"></span><span class="arr">&rarr;</span><span class="mk mk-to net-locker"></span></span><span class="t">Pickup to Pod</span><span class="k">user_to_pod</span></div>
+    <div class="lawrow"><span class="pair"><span class="mk mk-from net-runner"></span><span class="arr">&rarr;</span><span class="mk mk-to net-runner"></span></span><span class="t">Doorstep to Doorstep</span><span class="k">user_to_user</span></div>
   </div>
   <p class="note" style="border-left-color:#C0DB87">
     Underscores, not hyphens &mdash; a hyphen silently skipped the door uplift on the web and under-priced
@@ -200,15 +207,31 @@ html = '''<!doctype html>
     <div class="lawswatch total"><span class="sw"></span><span class="tx"><b>A settled total</b><span>paid, or coming back</span></span></div>
   </div>
 
+  <h2><span class="n plain">&#9881;</span> What makes a parcel float</h2>
+  <p class="sublede">
+    <b>Address known + goods off.</b> The trip-fee mode gates nothing on its own. An individual is never
+    gated &mdash; whoever is paying, once the address is known the trip schedules, and the receiver&rsquo;s
+    page is where they track, pay and refine rather than a gate. A <b>business sender with goods on</b> is
+    the one case that waits, because the receiver is being asked to owe somebody money they never agreed to.
+  </p>
+  <p class="note" style="border-left-color:#E4955F">
+    A parcel that has not floated is <b>not</b> &ldquo;created and fine&rdquo;. It is one of two different
+    problems &mdash; nobody has said where it goes, or nobody has agreed to the goods &mdash; and the board
+    says which, because they are chased differently.
+    <b>Ahead of production:</b> main still gates individuals on pay-on-delivery; the business half is
+    unmerged; the individual half is built nowhere.
+  </p>
+
   <h2><span class="n plain">&#128274;</span> The four codes, and the one hold</h2>
   <p class="note" style="border-left-color:#E4955F">
     <b>Parcel code</b> &mdash; public, written on the parcel, opens nothing &middot;
     <b>Pickup code</b> &mdash; sender&rsquo;s, proves a runner may collect, <b>never held</b> &middot;
     <b>Collection PIN</b> &mdash; receiver&rsquo;s, opens the destination bay, expires with free storage &middot;
     <b>Handover code</b> &mdash; receiver&rsquo;s, and the only one ever withheld:
-    <code>code_held? == trip_fee_due? || goods_owed?</code>.
+    <code>code_held? == trip_fee_due? || goods_owed? || extension_payment_due?</code>.
     Generated on release, not at booking. Never cache it, never derive it client-side, and never apply the
-    hold to the other three.
+    hold to the other three. <b>Anything outstanding holds it</b> &mdash; <code>pay_now + goods</code> and
+    <code>covered + goods</code> hold the code too, so the hold is not a property of the fee mode alone.
   </p>
 
 {rows}

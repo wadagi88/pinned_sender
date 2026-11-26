@@ -49,10 +49,14 @@
   /* mode = origin × destination. Underscores: core compares on those, and a
      hyphen once cost every pod-to-door quote its door uplift. */
   var MODES = {
-    "pod|pod":  { key: "pod_to_pod",   badge: "Pod &rarr; Pod",     cta: "Drop here and continue" },
-    "pod|door": { key: "pod_to_user",  badge: "Pod &rarr; Door",    cta: "Drop here and continue" },
-    "loc|pod":  { key: "user_to_pod",  badge: "Pickup &rarr; Pod",  cta: "Request a pickup here" },
-    "loc|door": { key: "user_to_user", badge: "Pickup &rarr; Door", cta: "Request a pickup here" }
+    "pod|pod":  { key: "pod_to_pod",   badge: "Pod &rarr; Pod",
+                  cta: "Drop here and continue" },
+    "pod|door": { key: "pod_to_user",  badge: "Pod &rarr; Doorstep",
+                  cta: "Drop here and continue" },
+    "loc|pod":  { key: "user_to_pod",  badge: "Pickup &rarr; Pod",
+                  cta: "Request a pickup here" },
+    "loc|door": { key: "user_to_user", badge: "Doorstep &rarr; Doorstep",
+                  cta: "Request a pickup here" }
   };
 
   function ico(n, s) { return '<i data-icon="' + n + '"' + (s ? ' style="' + s + '"' : "") + "></i>"; }
@@ -60,185 +64,170 @@
   function show(el, on) { if (el) el.hidden = !on; }
   function esc(s) { return String(s).replace(/"/g, "&quot;"); }
 
+  /* ---- the two ends, as production asks them ---------------------------
+     The tabs are gone. There is one field per end and the mode is derived
+     from WHAT goes in it: a Pod makes that leg a Pod leg, an address makes
+     it a door leg. Same principle the tabs served — nobody picks a mode from
+     a list — with one less tap.
+
+     We still only offer what we are entitled to know. Pods near YOU can be
+     listed on sight, because the phone has a fix; where the receiver lives
+     cannot, so To stays a search that answers once asked. */
   function init(root) {
     var state = {
-      origin: root.dataset.origin || "pod",
+      origin: root.dataset.origin || "loc",
       dest: root.dataset.dest || "pod",
-      originAddr: root.dataset.originAddr || "",
-      originPod: root.dataset.originPod || "Wangige Center",
-      originLocked: root.dataset.originLocked === "1",
-      destValue: root.dataset.destValue || ""
+      fromSet: root.hasAttribute("data-from-set"),
+      toSet: root.hasAttribute("data-to-set")
     };
-
-    var q = function (s) { return root.querySelector(s); };
-    var qa = function (s) { return [].slice.call(root.querySelectorAll(s)); };
-
-    var phone = root.closest(".phone");
+    var awaitOrigin = root.hasAttribute("data-await-origin");
+    var q = function (sel) { return root.querySelector(sel); };
     var scope = root.closest(".sheet, .screen, .phone") || document;
     var cta = scope.querySelector("[data-mode-cta]");
     var ctaLabel = cta && cta.querySelector("[data-cta-label]");
-    var badge = scope.querySelector("[data-mode-badge]");
+    var pills = [].slice.call(scope.querySelectorAll("[data-seam-pill]"));
+    var fromValue = q("[data-from-value]");
+    var area = q("[data-from-area]");
 
-    function started() { if (phone) phone.dataset.started = "1"; }
+    function started() { var p = root.closest(".phone"); if (p) p.dataset.started = "1"; }
+
+    var toSec = root.querySelector(".endsec-to");
+    var priceCard = scope.querySelector("[data-price-card]");
 
     function paint() {
       var m = MODES[state.origin + "|" + state.dest];
-
-      qa("[data-origin-tab]").forEach(function (b) {
-        var on = b.dataset.originTab === state.origin;
-        b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on);
-      });
-      qa("[data-dest-tab]").forEach(function (b) {
-        var on = b.dataset.destTab === state.dest;
-        b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on);
-      });
-      qa("[data-origin-panel]").forEach(function (p) { show(p, p.dataset.originPanel === state.origin); });
-      qa("[data-dest-panel]").forEach(function (p) { show(p, p.dataset.destPanel === state.dest); });
-
-      /* Colour says which network carries this end. */
-      var from = q(".endsec-from"), to = q(".endsec-to");
-      if (from) from.dataset.net = state.origin === "pod" ? "locker" : "runner";
-      if (to) to.dataset.net = state.dest === "pod" ? "locker" : "runner";
-
-      /* Bays describe a Pod that has been agreed to, not the nearest guess. */
-      show(q("[data-bays]"), state.origin === "pod" && state.originLocked);
-      show(q("[data-pick-pending]"), state.origin === "pod" && !state.originLocked);
-      show(q("[data-pick-locked]"), state.origin === "pod" && state.originLocked);
-
-      if (badge) badge.innerHTML = m.badge;
+      pills.forEach(function (p) { p.innerHTML = m.badge; });
       if (ctaLabel) ctaLabel.innerHTML = m.cta;
       if (cta && cta.dataset.hrefPod && cta.dataset.hrefLoc) {
         cta.setAttribute("href", state.origin === "pod" ? cta.dataset.hrefPod : cta.dataset.hrefLoc);
       }
-      var seam = q("[data-seam-pill]");
-      if (seam) seam.innerHTML = m.badge;
       root.dataset.mode = m.key;
+
+      /* One question at a time: the To end waits for a From. */
+      if (toSec && awaitOrigin) toSec.classList.toggle("is-dim", !state.fromSet);
+
+      /* The price is a fact about a route, so it appears the moment there is
+         one — and the send bar does not pretend to be ready before that. */
+      var ready = state.fromSet && state.toSet;
+      if (priceCard) priceCard.hidden = !ready;
+      if (cta) cta.classList.toggle("is-inert", !ready);
     }
 
-    /* ---- a list we are entitled to show ---------------------------------- */
-    function listHtml(rows, attr, icon) {
-      return '<div class="suggest" data-list>' + rows.map(function (r) {
-        return '<button type="button" ' + attr + '="' + esc(r[0]) + '">' + ico(icon, "width:15px") +
-          '<span><span class="t">' + r[0] + '</span><span class="s">' + r[1] + "</span></span></button>";
-      }).join("") + "</div>";
+    function setFrom(text, origin) {
+      if (fromValue) { fromValue.textContent = text; fromValue.classList.remove("ph"); }
+      if (area) area.textContent = text;
+      state.origin = origin;
+      state.fromSet = true;
+      started(); paint();
     }
 
-    function openOriginPods() {
-      var panel = q('[data-origin-panel="pod"]');
-      if (!panel || panel.querySelector("[data-list]")) return;
-      panel.insertAdjacentHTML("beforeend", listHtml(PODS_NEAR_ME, "data-podpick", "locker"));
-      icons(panel);
-      panel.querySelectorAll("[data-podpick]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          state.originPod = b.dataset.podpick;
-          state.originLocked = true;              /* locked in — now the bays mean something */
-          q("[data-pod-name]").textContent = state.originPod;
-          panel.querySelector("[data-list]").remove();
-          started();
-          paint();
-        });
-      });
-    }
+    [].slice.call(root.querySelectorAll("[data-podpick]")).forEach(function (b) {
+      b.addEventListener("click", function () { setFrom(b.dataset.podpick, "pod"); });
+    });
 
-    /* ---- a field that only answers once asked ---------------------------- */
-    function typeahead(panel, source, icon, label) {
-      if (!panel || panel.dataset.wired) return;
-      panel.dataset.wired = "1";
-      panel.innerHTML = '<div class="addrfield"><span class="lead">' + ico("pin", "width:17px") + "</span>" +
-        '<input type="text" aria-label="' + label + '" value="' + esc(state.destValue) + '" data-dest-input></div>';
-      icons(panel);
-      var input = panel.querySelector("[data-dest-input]");
+    var loc = q("[data-locate]");
+    if (loc) loc.addEventListener("click", function () {
+      loc.disabled = true;
+      loc.innerHTML = ico("crosshair", "width:15px") + " Finding you&hellip;";
+      icons(loc);
+      setTimeout(function () {
+        setFrom(MY_LOCATION, "loc");
+        loc.innerHTML = ico("crosshair", "width:15px") + " My location";
+        icons(loc); loc.disabled = false;
+      }, 750);
+    });
 
-      input.addEventListener("input", function () {
-        var v = input.value.trim().toLowerCase();
-        var old = panel.querySelector("[data-list]");
-        if (old) old.remove();
-        if (v.length < 2) return;
-        var hits = source.filter(function (r) {
+    var clear = q("[data-from-clear]");
+    var edit = root.querySelector("[data-pc-edit]");
+    if (edit) edit.addEventListener("click", function () {
+      if (input) { input.focus(); input.select(); }
+    });
+
+    if (clear) clear.addEventListener("click", function () {
+      if (!fromValue) return;
+      fromValue.textContent = "Where is it now?"; fromValue.classList.add("ph");
+      state.fromSet = false;
+      started(); paint();
+    });
+
+    /* To: a field that answers only once it is asked. A Pod picked here makes
+       the leg a Pod leg; an area makes it a doorstep. */
+    var tf = q("[data-to-field]");
+    if (tf) tf.addEventListener("click", function openTo() {
+      if (tf.dataset.open) return;
+      tf.dataset.open = "1";
+      tf.innerHTML = '<input type="text" aria-label="Search a pod or area" ' +
+                     'placeholder="Search a pod or area" data-to-input>';
+      tf.style.background = "#fff";
+      tf.style.borderColor = "var(--runline)";
+      var input = tf.querySelector("[data-to-input]");
+      input.style.cssText = "flex:1;min-width:0;border:0;background:none;font-family:inherit;" +
+                            "font-size:15px;color:var(--ink);outline:none";
+      input.focus();
+      var list = document.createElement("div");
+      tf.parentNode.appendChild(list);
+
+      function render(v) {
+        var hits = [];
+        POD_DIRECTORY.forEach(function (r) { hits.push([r[0], r[1], "pod"]); });
+        ADDRESSES.forEach(function (r) { hits.push([r[0], r[1], "door"]); });
+        hits = hits.filter(function (r) {
           return (r[0] + " " + r[1]).toLowerCase().indexOf(v) > -1;
         }).slice(0, 4);
-        if (!hits.length) return;
-        panel.insertAdjacentHTML("beforeend", listHtml(hits, "data-pick", icon));
-        icons(panel);
-        panel.querySelectorAll("[data-pick]").forEach(function (b) {
+        if (hits.length) {
+          list.innerHTML = '<div class="suggest">' + hits.map(function (r) {
+            return '<button type="button" data-pick="' + esc(r[0]) + '" data-kind="' + r[2] + '">' +
+                   ico(r[2] === "pod" ? "locker" : "pin", "width:15px") +
+                   '<span><span class="t">' + r[0] + '</span><span class="s">' + r[1] +
+                   '</span></span></button>';
+          }).join("") + '</div>';
+        } else {
+          /* No pod and no known area. Live calls this podMissToDoor: the
+             typed text becomes the address rather than the end of the road.
+             Somebody who typed "Kitengela" has told us where it is going. */
+          list.innerHTML = '<div class="suggest"><button type="button" data-miss>' +
+            ico("pin", "width:15px") +
+            '<span><span class="t">Use this as an address instead</span>' +
+            '<span class="s">No pod matches &ldquo;' + esc(input.value.trim()) + '&rdquo;</span>' +
+            '</span></button></div>';
+        }
+        icons(list);
+        var miss = list.querySelector("[data-miss]");
+        if (miss) miss.addEventListener("click", function () {
+          state.dest = "door";
+          state.toSet = true;
+          list.innerHTML = "";
+          started(); paint();
+        });
+        [].slice.call(list.querySelectorAll("[data-pick]")).forEach(function (b) {
           b.addEventListener("click", function () {
             input.value = b.dataset.pick;
-            state.destValue = b.dataset.pick;
-            panel.querySelector("[data-list]").remove();
-            started();
+            state.dest = b.dataset.kind;
+            state.toSet = true;
+            list.innerHTML = "";
+            started(); paint();
           });
         });
-      });
-    }
-
-    function wireDest() {
-      if (state.dest === "pod") typeahead(q('[data-dest-panel="pod"]'), POD_DIRECTORY, "locker", "Search a Pod");
-      else typeahead(q('[data-dest-panel="door"]'), ADDRESSES, "pin", "Delivery address");
-    }
-
-    /* Editing the destination must not happen below the fold. */
-    function revealTo() {
-      var to = q(".endsec-to");
-      if (!to) return;
-      setTimeout(function () { to.scrollIntoView({ block: "start", behavior: "smooth" }); }, 30);
-    }
-
-    /* ---- origin: my location -------------------------------------------- */
-    function locate() {
-      var btn = q("[data-locate]");
-      if (!btn) return;
-      btn.dataset.busy = "1";
-      btn.innerHTML = ico("crosshair", "width:17px") + '<span class="grow">Finding where you are&hellip;</span>';
-      icons(btn);
-      setTimeout(function () { state.originAddr = MY_LOCATION; renderOriginAddress(); paint(); }, 850);
-    }
-    function originButtonHTML() {
-      return '<button type="button" class="locbtn" data-locate>' + ico("crosshair", "width:18px") +
-        '<span class="grow">Use my current location</span>' + ico("chevron", "width:15px") + "</button>";
-    }
-    function renderOriginAddress() {
-      var panel = q('[data-origin-panel="loc"]');
-      if (!panel) return;
-      panel.innerHTML = '<div class="addrfield"><span class="lead">' + ico("pin", "width:17px") + "</span>" +
-        '<input type="text" value="' + esc(state.originAddr) + '" aria-label="Pickup address">' +
-        '<button type="button" class="act" data-locate aria-label="Use my current location">' +
-        ico("crosshair", "width:17px") + "</button></div>" +
-        '<p class="addrhint">From your phone. <b>Edit it</b> if the pin is off.</p>';
-      icons(panel);
-      panel.querySelector("[data-locate]").addEventListener("click", function () {
-        panel.innerHTML = originButtonHTML(); icons(panel);
-        panel.querySelector("[data-locate]").addEventListener("click", locate);
-        locate();
-      });
-    }
-
-    /* ---- wiring ---------------------------------------------------------- */
-    qa("[data-origin-tab]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        if (b.dataset.originTab === state.origin) return;
-        state.origin = b.dataset.originTab;
-        if (state.origin === "pod") state.originLocked = false;   /* choose again */
-        started(); paint();
-        if (state.origin === "loc" && !state.originAddr) locate();
-      });
-    });
-    qa("[data-dest-tab]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        if (b.dataset.destTab === state.dest) return;
-        state.dest = b.dataset.destTab;
-        state.destValue = "";
-        started(); paint(); wireDest(); revealTo();
+      }
+      input.addEventListener("input", function () {
+        var v = input.value.trim().toLowerCase();
+        if (v.length < 2) { list.innerHTML = ""; return; }
+        render(v);
       });
     });
 
-    var row = q("[data-pod-row]");
-    if (row) row.addEventListener("click", openOriginPods);
-    var lb = q("[data-locate]");
-    if (lb) lb.addEventListener("click", locate);
+    var toDoor = q("[data-to-door]");
+    if (toDoor) toDoor.addEventListener("click", function () {
+      state.dest = "door";
+      toDoor.hidden = true;
+      var tf2 = q("[data-to-field]");
+      if (tf2 && !tf2.dataset.open) tf2.click();
+      var inp = q("[data-to-input]");
+      if (inp) inp.placeholder = "Start typing an address\u2026";
+      started(); paint();
+    });
 
     paint();
-    if (state.origin === "loc" && state.originAddr) renderOriginAddress();
-    wireDest();
     if (root.dataset.started === "1") started();
   }
 
@@ -590,6 +579,79 @@
     });
   }
 
+  /* ---- who settles the trip --------------------------------------------
+     Two answers, and the second changes what the button at the foot of the
+     screen is even for: when the receiver pays, nothing is charged to anyone
+     here, so "Pay KSh 100" becomes "Send request". A Pay button that takes no
+     payment is the kind of thing people notice at the till. */
+  function initFeeMode(root) {
+    var pills = [].slice.call(root.querySelectorAll("[data-fee]"));
+    var note = root.querySelector("[data-fee-note]");
+    var phone = root.closest(".phone") || document;
+    var bar = phone.querySelector("[data-paybar]");
+    var main = bar && bar.querySelector("[data-pay-main]");
+    var sub = bar && bar.querySelector("[data-pay-sub]");
+    var d = root.dataset;
+
+    pills.forEach(function (b) {
+      b.addEventListener("click", function () {
+        pills.forEach(function (o) {
+          var on = o === b;
+          o.classList.toggle("is-on", on);
+          o.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        var senderPays = b.dataset.fee === "covered";
+        if (note) note.hidden = senderPays;
+        if (main) {
+          main.innerHTML = senderPays
+            ? "Pay KSh " + d.amount + " &middot; Confirm drop"
+            : "Send request";
+        }
+        if (sub) {
+          sub.innerHTML = senderPays
+            ? "STK push &rarr; " + d.number
+            : "They are asked on their own page";
+        }
+        if (bar) bar.setAttribute("href", senderPays ? d.payHref : d.requestHref);
+        phone.dataset && (phone.dataset.started = "1");
+      });
+    });
+  }
+
+  /* ---- the receiver confirming where it comes --------------------------
+     The locate button is the one control on this page that does work, so it
+     says so while it works. The refusal is shown rather than hidden, because
+     "more than 500 m" is the one answer a receiver cannot guess at. */
+  function initConfirmAddress(root) {
+    var input = root.querySelector("[data-pc-input]");
+    var locate = root.querySelector("[data-pc-locate]");
+    var err = root.querySelector("[data-pc-error]");
+    var clear = root.querySelector("[data-pc-clear]");
+
+    var edit = root.querySelector("[data-pc-edit]");
+    if (edit) edit.addEventListener("click", function () {
+      if (input) { input.focus(); input.select(); }
+    });
+
+    if (clear) clear.addEventListener("click", function () {
+      if (input) { input.value = ""; input.focus(); }
+      if (err) err.hidden = true;
+    });
+
+    if (locate) locate.addEventListener("click", function () {
+      var label = locate.querySelector("[data-pc-locate-label]");
+      if (label) label.textContent = "Locating you\u2026";
+      locate.disabled = true;
+      setTimeout(function () {
+        if (input) input.value = "Gatundu Road, Kileleshwa";
+        if (label) label.textContent = "Use my current location";
+        locate.disabled = false;
+        /* Far enough to be refused — the cap is the point of the screen. */
+        if (err) err.hidden = false;
+      }, 800);
+    });
+  }
+
   /* ---- fit the device to the window ------------------------------------
      412x917 is taller than most browser windows, so the frame was being cut
      off. It scales down to fit and never up, so the design is still authored
@@ -632,6 +694,8 @@
     document.querySelectorAll("[data-dd]").forEach(initDropdown);
     document.querySelectorAll("[data-disclose]").forEach(initDisclose);
     document.querySelectorAll("[data-sw]").forEach(initSwitch);
+    document.querySelectorAll("[data-feemode]").forEach(initFeeMode);
+    document.querySelectorAll("[data-confirm-address]").forEach(initConfirmAddress);
     document.querySelectorAll(".phone").forEach(initDetails);
     document.querySelectorAll(".phone").forEach(initLeftovers);
     fitDevice();

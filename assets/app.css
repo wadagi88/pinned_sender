@@ -2574,3 +2574,207 @@ body.device .phone {
         background: #fff; transition: transform .15s ease; }
 .sw.is-on { background: var(--brand); }
 .sw.is-on i { transform: translateX(19px); }
+
+/* ==========================================================================
+   Brought into line with the live sender, 2026-11-24
+   The production app is ahead of this prototype. Where they disagreed, live
+   won — and the two biggest disagreements are recorded here rather than in a
+   commit message, because both reverse a law this file used to enforce.
+
+   1. COLOUR NO LONGER NAMES THE NETWORK. It names the end: the From section
+      is green, the To section is orange, whatever carries either leg. Shape
+      still says which end — a filled dot starts, a ring lands.
+   2. THE CAROUSEL IS BACK. "Drop it Done." and its two siblings were retired
+      on the grounds that an installed app has nobody left to pitch to. Live
+      reinstated them, so the splash carries them again.
+   ========================================================================== */
+
+.endsec[data-net] { border-color: var(--line-strong); background: #fff; }
+.endsec-from, .endsec[data-net].endsec-from {
+  border-color: var(--lockline); background: #F6FBEE;
+}
+.endsec-to, .endsec[data-net].endsec-to {
+  border-color: var(--runline); background: #FDF6F0; box-shadow: none;
+}
+.endsec-from .mk-from, .endsec[data-net] .mk-from {
+  background: var(--lockline); box-shadow: 0 0 0 3px rgba(127,174,51,.22);
+}
+.endsec-to .mk-to, .endsec[data-net] .mk-to {
+  border-color: var(--runline); background: #fff; box-shadow: 0 0 0 3px rgba(222,122,46,.18);
+}
+
+/* --- the splash carousel ------------------------------------------------- */
+.splash { flex: 1; display: flex; flex-direction: column; padding: 0 20px 20px; }
+.splash .top { display: flex; justify-content: flex-end; padding: 8px 0 12px; }
+.splash .top a { font-size: 15px; font-weight: 600; color: var(--brand); text-decoration: none; }
+.splash .shot { border-radius: var(--r-md); overflow: hidden; }
+.splash h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em;
+             color: var(--navy); }
+.splash h1 em { font-style: normal; color: var(--brand); }
+.splash p.sub { margin: 12px 0 0; font-size: 16px; line-height: 1.45; color: var(--ink-soft); }
+.dots { display: flex; justify-content: center; gap: 7px; margin: 20px 0 0; }
+.dots i { width: 8px; height: 8px; border-radius: 999px; background: var(--line-strong); }
+.dots i.is-on { width: 26px; background: var(--brand); }
+.splash .foot { margin-top: auto; }
+.splash .alt { margin: 13px 0 0; text-align: center; font-size: 14px; color: var(--ink-soft); }
+.splash .alt a { font-weight: 600; color: var(--brand); text-decoration: none; }
+.splash .wm { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; }
+.splash .wm b { font-size: 17px; font-weight: 600; color: var(--navy); }
+.splash .wm span { font-size: 13px; font-weight: 500; letter-spacing: .08em; color: var(--ink-soft); }
+.maptip { position: absolute; left: 18px; top: 112px; padding: 9px 12px; border-radius: 6px;
+          background: rgba(60,60,60,.72); color: #fff; }
+.maptip b { display: block; font-size: 15px; font-weight: 600; }
+.maptip span { display: block; font-size: 13px; color: rgba(255,255,255,.8); }
+
+/* --- the runners chip, top right, with a bike on it ---------------------- */
+.runchip {
+  position: absolute; right: 12px; top: 12px; display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 13px; border-radius: 999px; background: var(--navy); color: #fff;
+  font-size: 12.5px; font-weight: 600;
+}
+.runchip i[data-icon] { color: var(--green); }
+
+/* --- the send sheet, live's shape ---------------------------------------- */
+.sheethead { display: flex; align-items: center; gap: 9px; padding: 2px 2px 12px; }
+.sheethead h2 { margin: 0; font-size: 19px; font-weight: 600; color: #fff; }
+.sheethead .modechip { padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.14);
+                       font-size: 12px; font-weight: 500; color: #fff; }
+.sheethead .pill { margin-left: auto; padding: 6px 13px; border-radius: 999px; background: var(--brand);
+                   font-size: 12.5px; font-weight: 600; color: #fff; text-decoration: none; }
+.sheethead .step { font-size: 12.5px; color: rgba(255,255,255,.65); }
+
+.endfield { display: flex; align-items: center; gap: 8px; }
+.endfield .f {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px;
+  border: 1.5px solid var(--brand); border-radius: 10px; background: #fff;
+  font-size: 15px; color: var(--ink);
+}
+.endfield .f .ph { color: var(--ink-faint); }
+.endfield .f .clear { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px;
+                      border: 0; border-radius: 50%; background: var(--line-strong); color: #fff;
+                      font-size: 13px; cursor: pointer; }
+.endfield .loc {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 13px;
+  border: 1.5px solid var(--lockline); border-radius: 10px; background: #fff;
+  font-family: inherit; font-size: 13.5px; font-weight: 600; color: #4E7A14; cursor: pointer;
+}
+.toprow { margin: 10px 0 0; font-size: 12.5px; font-weight: 600; color: #4E7A14; }
+.podchips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.podchip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px;
+  border: 1px solid var(--lockline); border-radius: 999px; background: #fff;
+  font-family: inherit; font-size: 12.5px; font-weight: 500; color: #4E7A14; cursor: pointer;
+}
+.searchfield { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 12px;
+               border: 1px solid var(--line-strong); border-radius: 10px; background: #F7F7F7;
+               font-size: 15px; color: var(--ink-faint); }
+
+/* --- the pay bar: M-Pesa, the amount, and what it does ------------------- */
+.paybar { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: var(--r-md);
+          background: var(--navy); color: #fff; text-decoration: none; }
+.paybar .badge { display: grid; place-items: center; width: 54px; height: 38px; flex: none;
+                 border-radius: 7px; background: rgba(255,255,255,.12);
+                 font-size: 10px; font-weight: 700; letter-spacing: .02em; }
+.paybar .tx { flex: 1; min-width: 0; }
+.paybar .tx b { display: block; font-size: 15px; font-weight: 600; }
+.paybar .tx span { display: block; margin-top: 2px; font-size: 12px; color: rgba(255,255,255,.6); }
+
+/* --- sign in to send: myself, or a business ------------------------------ */
+.whopair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.whopair button {
+  padding: 12px 13px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: #fff;
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.whopair button.is-on { border-color: var(--navy); background: #FDF2F7; }
+.whopair b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.whopair button.is-on b { color: var(--brand); }
+.whopair span { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
+
+/* --- the one thing a receiver can be made to do before collecting -------- */
+.paygate { display: flex; gap: 11px; padding: 13px; border: 1.5px solid #E8C96B; border-radius: 10px;
+           background: #FFFBEF; }
+.paygate .box { flex: none; width: 22px; height: 22px; border: 2px solid var(--navy); border-radius: 5px;
+                background: #fff; display: grid; place-items: center; color: #fff; cursor: pointer; }
+.paygate .box.is-on { background: var(--navy); }
+.paygate p { margin: 0; font-size: 13px; line-height: 1.45; color: #7A5C0A; }
+.paygate p b { color: #8A4B0A; }
+
+/* --- who pays, as the landing asks it -------------------------------------
+   Two pills on one row — the same control as HANDLING a step earlier. It was
+   a pair of bordered cards with a sentence under each, which is a lot of
+   reading for a binary choice sitting between a sender and the Pay button.
+   The consequence line appears for one option only. */
+.whopays .k { display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em;
+              text-transform: uppercase; color: var(--ink); }
+.whopays .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+.fpill {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 15px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: #fff;
+  font-family: inherit; font-size: 14px; font-weight: 500; color: var(--ink2); cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+.fpill.is-on { border-color: var(--brand); background: var(--brand); color: #fff; }
+.feenote { margin: 7px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
+
+/* --- one question at a time ----------------------------------------------
+   The To end is rendered from the start — so the shape of the task is
+   visible — but it does not answer until a From exists. Live passes
+   await_origin on the hero only; inside the wizard both ends are live,
+   because the step header already frames them. */
+.endsec.is-dim { opacity: .42; pointer-events: none; }
+.endsec { transition: opacity .18s ease; }
+
+/* A send bar with nothing to send is a button that lies about being ready. */
+.sheetact .btn.is-inert,
+.btn.is-inert { opacity: .4; pointer-events: none; }
+
+/* On the navy sheet the price keeps the gold it has everywhere else: one
+   price component, so a sender never has to learn a second one. */
+.sheet .pricelock { margin-top: 0; }
+
+/* --- never dead-end a search ---------------------------------------------
+   A Pod search that finds nothing used to stop there. It now hands the
+   sender to the address field carrying what they typed, because somebody
+   searching "Kitengela" has told us where it is going either way. */
+.endswitch {
+  display: inline-flex; align-items: center; margin-top: 8px; padding: 0;
+  border: 0; background: none; font-family: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--brand); cursor: pointer;
+}
+.suggest button[data-miss] .t { color: var(--brand); }
+.suggest button[data-miss] { background: var(--brand-tint); }
+
+/* --- the receiver's own page: confirm where it is coming -----------------
+   No login, no app. The sender guessed at the address and said so; the
+   receiver may move it within 500 m and the price does not follow, because a
+   price that moved with a correction would make correcting it a risk.
+
+   Under the revised rule this is REFINEMENT ON A LIVE TRIP, not a gate. The
+   runner is already coming. Nothing here may say the trip starts on confirm.
+*/
+.pcpanel { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; }
+.pcstep { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+          color: var(--brand); }
+.pch { margin: 7px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--navy); }
+.pcaddrlabel { margin: 16px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+.pcfield { display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 10px 0 12px;
+           border: 1.5px solid var(--brand); border-radius: 10px; background: #fff; }
+.pcfield .mk { flex: none; display: flex; color: var(--brand); }
+.pcfield input { flex: 1; min-width: 0; border: 0; background: none; font-family: inherit;
+                 font-size: 15px; color: var(--ink); outline: none; }
+.pcfield button { flex: none; display: grid; place-items: center; width: 30px; height: 30px;
+                  border: 0; border-radius: 50%; background: var(--chip); color: var(--ink-soft);
+                  cursor: pointer; }
+.pcaddrhint { margin: 9px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+.pcuseloc { display: inline-flex; align-items: center; gap: 7px; margin-top: 11px; padding: 9px 13px;
+            border: 1.5px solid var(--lockline); border-radius: 999px; background: #fff;
+            font-family: inherit; font-size: 13px; font-weight: 600; color: #4E7A14; cursor: pointer; }
+.pcerror { margin: 10px 0 0; padding: 11px 12px; border: 1px solid #F3C9C9; border-radius: 8px;
+           background: #FDECEC; font-size: 12px; line-height: 1.45; color: #B83030; }
+.pcband { margin-top: 16px; padding: 13px 14px; border-radius: var(--r-md); background: var(--page);
+          display: flex; align-items: center; gap: 12px; }
+.pcband .gl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+              color: var(--ink-soft); }
+.pcband .gs { margin-top: 3px; font-size: 13.5px; color: var(--ink); }
+.pcband .gp { margin-left: auto; font-size: 15px; font-weight: 600; color: #1C7C4A; white-space: nowrap; }
+.pcnote { margin: 11px 0 0; text-align: center; font-size: 11.5px; color: var(--ink-soft); }

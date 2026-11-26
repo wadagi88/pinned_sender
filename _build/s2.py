@@ -3,8 +3,8 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sslib import *
 
-PODS = [(100,134,None,False),(286,190,None,False),(348,312,None,False)]
-RUN  = [(148,218,28),(258,256,-155),(92,312,72),(324,114,200),(58,94,140)]
+PODS = [(100,98,None,False),(286,142,None,False),(348,208,None,False)]
+RUN  = [(148,156,28),(258,184,-155),(92,222,72),(324,86,200),(58,70,140)]
 CHIPS = (floatchip("My pods", "star", stub="Saved Pods are not in this prototype")
          + floatchip("Send again", "truck", f("j2-03"))
          + floatchip("Batch", "grid", f("j5-03")))
@@ -22,39 +22,45 @@ def addr(label, fid, value, hint=None, quiet=False):
             'background:none;cursor:pointer;color:var(--brand)">%s</button></div>%s</div>'
             % (fid, value, ico("pin", "width:17px"), ico("crosshair", "width:17px"), h)))
 
-# ── j2-01 ────────────────────────────────────────────────────────────────────
+# ── j2-01 · the live sheet, exactly as production asks it ──────────────────
+PODS_NEAR = [("WahlShop", "10.9 km"), ("NTBH Heights", "12.9 km"), ("kwa ibra", "23.5 km")]
+
 sheet = ('  <div class="sheet docked" style="background:var(--navy);color:#fff">\n'
   + '    <div class="sheetbody">'
-  + route_block(origin="loc", dest="door", on_navy=True, origin_addr="Ring Road Kilimani, House 14", origin_locked=True,
-                dest_value="Mirema Drive, Roysambu")
-  + '</div>\n'
+  + sheet_head("Pickup &rarr; Pod", "1 of 3", f("j0-01"))
+  + '<div class="card" style="padding:12px">'
+  + live_ends(from_value="Guango Estate, Muchatha", pods=PODS_NEAR, origin="loc", dest="pod",
+              await_origin=True)
+  + price_card("463", "Size S &middot; Standard")
+  + '</div></div>\n'
   + '    <div class="sheetact">%s</div>\n' % mode_cta(f("j1-04"), f("j2-03"), "loc")
   + '  </div>\n')
+
 screen("j2-01", "Pickup from my location",
   topbar()
-  + svgmap(356, PODS, RUN, net=(9, 11), floats=CHIPS, you=166)
+  + svgmap(262, PODS, RUN, you=140, overlay=runchip(10))
   + '  <div class="screen" style="justify-content:flex-end;background:#E4E7EB"></div>\n'
   + sheet, tabbar_name="Send", account=f("j0-01"))
 
 # ── j2-03 ────────────────────────────────────────────────────────────────────
 screen("j2-03", "Size and speed",
-  wizhead(2, "Pickup &rarr; Door")
-  + sc(route_card("Ring Road Kilimani", "Mirema Drive, Roysambu", href=f("j2-01"),
-                  from_net="runner", to_net="runner")
+  wizhead(2, "Doorstep &rarr; Doorstep")
+  + sc(route_card("Guango Estate, Muchatha", "Popman House",
+                  "Distance: 17.1 km &middot; Doorstep &rarr; Doorstep", href=f("j2-01"))
        + '<div class="row gap-12" style="margin-top:12px;padding:10px 12px;background:#EEF5D8;'
          'border-radius:8px">%s<span style="font-size:11.5px;line-height:1.45;color:#5B7A18">'
          'No bay to fit &mdash; a runner carries it the whole way, so every size is available.'
          '</span></div>' % ico("check", "width:16px;color:#5B7A18")
        + '<div style="margin-top:14px">%s</div>'
-         % pricer(246, size="L", handling="Fragile", sub_extra=" &middot; door uplift included"))
-  + footer(btn("One more step", f("j2-04"), icon="arrow")))
+         % pricer(463, size="S", sub_extra=" &middot; door uplift included"))
+  + footer(btn("Next: Receiver &amp; pay", f("j2-04"), icon="arrow")))
 
 # ── j2-04 ────────────────────────────────────────────────────────────────────
 screen("j2-04", "Step 3 &middot; Receiver and pay",
-  wizhead(3, "Pickup &rarr; Door")
-  + sc(route_card("Ring Road Kilimani", "Mirema Drive, Roysambu",
-                  "Size L &middot; Standard &middot; Fragile &middot; <b>Ksh 320</b>", href=f("j2-01"),
-                  from_net="runner", to_net="runner")
+  wizhead(3, "Doorstep &rarr; Doorstep")
+  + sc(route_card("Guango Estate, Muchatha", "Popman House",
+                  "Size S &middot; standard &middot; Doorstep &rarr; Doorstep &middot; <b>Ksh 463</b>",
+                  href=f("j2-01"))
        + '<div style="margin-top:12px">%s</div>' % verified_sender()
        + eyebrow("Recent receivers", "margin-top:14px")
        + '<div style="margin-top:8px">%s</div>' % faces()
@@ -70,7 +76,7 @@ screen("j2-04", "Step 3 &middot; Receiver and pay",
               % ico("lock", "width:17px;color:var(--brand)"),
               style="margin-top:12px;background:var(--page)")
        + '<div style="margin-top:12px">%s</div>'
-         % mpesa_cta("320", f("j2-05"), label="Pay and request pickup")))
+         % paybar("463", "Confirm pickup", "+254720952991", f("j2-05"))))
 
 # ── j2-05 ────────────────────────────────────────────────────────────────────
 screen("j2-05", "Pickup requested",
