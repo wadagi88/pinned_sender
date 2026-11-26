@@ -4,7 +4,7 @@ import io, os, re
 
 OUT = os.environ.get("PROTO_OUT") or os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-V = "42"   # bump whenever app.css or sender.js changes, or browsers serve the old one
+V = "43"   # bump whenever app.css or sender.js changes, or browsers serve the old one
 
 SLUG = {
  "j0-01":"login","j0-03":"signup","j0-04":"signup-business",
@@ -274,6 +274,28 @@ def goods_panel(body_id="goodsbody"):
             .replace("@INS@", '<div style="flex:1">' + flab("Instruction (optional)")
                      + '<input class="field" placeholder="e.g. Pay before opening" '
                        'aria-label="Instruction"></div>'))
+
+
+def whats_inside(fid="gd", value=""):
+    """The one field in the wizard that is not optional: CAK requires a carrier
+    to know what it is carrying. It sits on the size step because this is where
+    the parcel itself is described, and because asking at Details & pay would
+    put a text box between a sender and the Pay button.
+
+    Free text, not a category: a fixed list has to be agreed with CAK before it
+    can be trusted, and until then the sender's own words beat a wrong list."""
+    return ('<div class="inside">'
+            '<p class="flab">What&rsquo;s inside '
+            '<span class="pink" aria-hidden="true">*</span>'
+            '<span class="sr">(required)</span></p>'
+            '<input class="field" id="@F@" type="text" maxlength="120" autocomplete="off"'
+            ' required@V@ placeholder="Two pairs of shoes, a phone charger"'
+            ' aria-label="What&rsquo;s inside">'
+            '<p class="tiny" style="margin:6px 0 0">Your own words, up to 120 characters. '
+            'A Pod and a runner may not carry what they have not been told about.</p>'
+            '</div>'
+            .replace("@F@", fid)
+            .replace("@V@", ' value="%s"' % value if value else ""))
 
 
 def nextstep(n, title, sub):
@@ -563,19 +585,23 @@ def live_ends(from_value="", from_area="Guango Estate, Muchatha", pods=(),
     offer, because the phone knows where it is; To stays a search, because
     where the receiver lives is not ours to guess.
 
-    `await_origin` renders the To end but holds it INERT until a From is set —
-    one question at a time. Live passes it on the hero and not inside the full
-    wizard, where the step header already frames both ends. It is a staging
+    `await_origin` withholds the To end entirely until a From is answered —
+    one question at a time. Not dimmed: collapsed, the way live does it, because
+    a dimmed field still reads as a thing to fill in and invites a tap that goes
+    nowhere. The seam goes with it, since the mode it names is a fact about two
+    ends and there is only one. Live passes it on the hero and not inside the
+    full wizard, where the step header already frames both ends. It is a staging
     rule, not an auth rule: it applies signed in or out."""
     chips = "".join(
         '<button type="button" class="podchip" data-podpick="@N@">@P@ @N@ (@D@)</button>'
         .replace("@N@", n).replace("@D@", d).replace("@P@", ico("pin", "width:13px"))
         for n, d in pods)
     fromfield = (
-      '<div class="endfield"><div class="f">'
+      '<div class="endfield"><div class="f" data-from-field>'
       '<span data-from-value@E@>@V@</span>'
       '<button type="button" class="clear" data-from-clear aria-label="Clear">&times;</button></div>'
       '<button type="button" class="loc" data-locate>@C@ My location</button></div>'
+      '<button type="button" class="endswitch" data-from-type>or type an address</button>'
       .replace("@E@", "" if from_value else ' class="ph"')
       .replace("@V@", from_value or "Where is it now?")
       .replace("@C@", ico("crosshair", "width:15px")))
@@ -597,8 +623,6 @@ def live_ends(from_value="", from_area="Guango Estate, Muchatha", pods=(),
       '<section class="endsec endsec-to">'
       '<div class="endhead"><span class="mk mk-to"></span><span class="lab">To</span></div>'
       '@TF@</section></div>'
-      .replace("@DIM@", " is-dim" if (await_origin and not from_value) else "")
-      .replace("@AW@", "")
       .replace("@O@", origin).replace("@D@", dest).replace("@FF@", fromfield)
       .replace("@A@", from_area).replace("@CH@", chips).replace("@TF@", tofield)
       .replace("@AWR@", " data-await-origin" if await_origin else "")

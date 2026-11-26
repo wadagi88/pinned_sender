@@ -2721,7 +2721,6 @@ body.device .phone {
    visible — but it does not answer until a From exists. Live passes
    await_origin on the hero only; inside the wizard both ends are live,
    because the step header already frames them. */
-.endsec.is-dim { opacity: .42; pointer-events: none; }
 .endsec { transition: opacity .18s ease; }
 
 /* A send bar with nothing to send is a button that lies about being ready. */
@@ -2778,3 +2777,15 @@ body.device .phone {
 .pcband .gs { margin-top: 3px; font-size: 13.5px; color: var(--ink); }
 .pcband .gp { margin-left: auto; font-size: 15px; font-weight: 600; color: #1C7C4A; white-space: nowrap; }
 .pcnote { margin: 11px 0 0; text-align: center; font-size: 11.5px; color: var(--ink-soft); }
+
+/* --- staging: the To end is withheld, not dimmed -------------------------
+   display:none on the elements themselves, stated loudly enough that a
+   later layout rule cannot quietly turn them back on. .podchips and
+   .endfield carry a display of their own, so the attribute alone would
+   lose to them. */
+.endsec[hidden], .seam[hidden], .podchips[hidden], .toprow[hidden] { display: none; }
+
+/* --- what's inside: the one required field in the wizard ---------------- */
+.inside { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.inside .flab { font-weight: 700; color: var(--ink); text-transform: uppercase;
+                letter-spacing: .04em; font-size: 11.5px; }

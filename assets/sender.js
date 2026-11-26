@@ -92,6 +92,7 @@
     function started() { var p = root.closest(".phone"); if (p) p.dataset.started = "1"; }
 
     var toSec = root.querySelector(".endsec-to");
+    var seam = root.querySelector(".seam");
     var priceCard = scope.querySelector("[data-price-card]");
 
     function paint() {
@@ -103,8 +104,18 @@
       }
       root.dataset.mode = m.key;
 
-      /* One question at a time: the To end waits for a From. */
-      if (toSec && awaitOrigin) toSec.classList.toggle("is-dim", !state.fromSet);
+      /* One question at a time: until a From is answered, the To end is not
+         on the screen at all. Collapsed rather than dimmed, because a dimmed
+         field still reads as a thing to fill in and invites a tap that goes
+         nowhere; `hidden` is the one mechanism that cannot be out-specified,
+         out-layered or out-cached, so "is it showing" has one answer. The seam
+         goes with it: the mode it names is a fact about two ends, and at this
+         point there is one. */
+      if (awaitOrigin) {
+        var waiting = !state.fromSet;
+        if (toSec) toSec.hidden = waiting;
+        if (seam) seam.hidden = waiting;
+      }
 
       /* The price is a fact about a route, so it appears the moment there is
          one — and the send bar does not pretend to be ready before that. */
@@ -137,18 +148,117 @@
       }, 750);
     });
 
-    var clear = q("[data-from-clear]");
-    var edit = root.querySelector("[data-pc-edit]");
-    if (edit) edit.addEventListener("click", function () {
-      if (input) { input.focus(); input.select(); }
+    /* Wired by name rather than once at startup: typing into the From field
+       replaces its contents, so the clear button that comes back is a new
+       element and the old listener would be on a node nobody can see. */
+    function wireClear() {
+      var clear = q("[data-from-clear]");
+      if (!clear || clear.dataset.wired) return;
+      clear.dataset.wired = "1";
+      clear.addEventListener("click", function () {
+        if (!fromValue) return;
+        fromValue.textContent = "Where is it now?"; fromValue.classList.add("ph");
+        state.fromSet = false;
+        closeFromSearch();
+        started(); paint();
+      });
+    }
+
+    /* From, by hand. The phone can offer where it is and the chips can offer a
+       Pod, but somebody sending from an address neither of those knows has to
+       be able to say it — live calls this "or type an address". A Pod picked
+       here makes it a Pod leg; anything else is a pickup from that address. */
+    var ef = root.querySelector(".endfield");
+    var toprow = root.querySelector(".toprow");
+    var chips = root.querySelector(".podchips");
+    var fromList = null;
+
+    function closeFromSearch() {
+      if (fromList) fromList.innerHTML = "";
+      if (toprow) toprow.hidden = false;
+      if (chips) chips.hidden = false;
+    }
+
+    function openFromSearch() {
+      var f = q("[data-from-field]");
+      if (!f || f.dataset.open) return;
+      f.dataset.open = "1";
+      f.innerHTML = '<input type="text" aria-label="Where is it now?" ' +
+                    'placeholder="Start typing an address\u2026" data-from-input>';
+      var input = f.querySelector("[data-from-input]");
+      input.style.cssText = "flex:1;min-width:0;border:0;background:none;font-family:inherit;" +
+                            "font-size:15px;color:var(--ink);outline:none";
+      input.focus();
+      /* The chips answer the same question a different way. While the field is
+         open they would be a second list under a first one. */
+      if (toprow) toprow.hidden = true;
+      if (chips) chips.hidden = true;
+      if (!fromList && ef) {
+        fromList = document.createElement("div");
+        ef.parentNode.insertBefore(fromList, ef.nextSibling);
+      }
+
+      function choose(text, origin) {
+        f.innerHTML = '<span data-from-value>' + esc(text) + '</span>' +
+          '<button type="button" class="clear" data-from-clear aria-label="Clear">\u00d7</button>';
+        delete f.dataset.open;
+        fromValue = f.querySelector("[data-from-value]");
+        wireClear();
+        closeFromSearch();
+        setFrom(text, origin);
+      }
+
+      function render(v) {
+        var hits = [];
+        POD_DIRECTORY.forEach(function (r) { hits.push([r[0], r[1], "pod"]); });
+        ADDRESSES.forEach(function (r) { hits.push([r[0], r[1], "door"]); });
+        hits = hits.filter(function (r) {
+          return (r[0] + " " + r[1]).toLowerCase().indexOf(v) > -1;
+        }).slice(0, 4);
+        if (hits.length) {
+          fromList.innerHTML = '<div class="suggest">' + hits.map(function (r) {
+            return '<button type="button" data-from-pick="' + esc(r[0]) + '" data-kind="' + r[2] + '">' +
+                   ico(r[2] === "pod" ? "locker" : "pin", "width:15px") +
+                   '<span><span class="t">' + r[0] + '</span><span class="s">' + r[1] +
+                   '</span></span></button>';
+          }).join("") + '</div>';
+        } else {
+          /* Unlike the To end there is no fallback to argue about: a typed
+             origin that matches no Pod is simply where a runner collects it. */
+          fromList.innerHTML = '<div class="suggest"><button type="button" data-from-miss>' +
+            ico("pin", "width:15px") +
+            '<span><span class="t">Collect it from here</span><span class="s">' +
+            esc(input.value.trim()) + '</span></span></button></div>';
+        }
+        icons(fromList);
+        var miss = fromList.querySelector("[data-from-miss]");
+        if (miss) miss.addEventListener("click", function () {
+          choose(input.value.trim(), "loc");
+        });
+        [].slice.call(fromList.querySelectorAll("[data-from-pick]")).forEach(function (b) {
+          b.addEventListener("click", function () {
+            choose(b.dataset.fromPick, b.dataset.kind === "pod" ? "pod" : "loc");
+          });
+        });
+      }
+
+      input.addEventListener("input", function () {
+        var v = input.value.trim().toLowerCase();
+        if (v.length < 2) { fromList.innerHTML = ""; return; }
+        render(v);
+      });
+    }
+
+    var ftype = q("[data-from-type]");
+    if (ftype) ftype.addEventListener("click", openFromSearch);
+
+    var ffield = q("[data-from-field]");
+    if (ffield) ffield.addEventListener("click", function (e) {
+      if (e.target.closest("[data-from-clear]")) return;
+      openFromSearch();
     });
 
-    if (clear) clear.addEventListener("click", function () {
-      if (!fromValue) return;
-      fromValue.textContent = "Where is it now?"; fromValue.classList.add("ph");
-      state.fromSet = false;
-      started(); paint();
-    });
+    wireClear();
 
     /* To: a field that answers only once it is asked. A Pod picked here makes
        the leg a Pod leg; an area makes it a doorstep. */

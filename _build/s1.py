@@ -75,7 +75,8 @@ screen("j1-04", "Size and speed",
   wizhead(2, "Pod &rarr; Pod")
   + sc(route_card("Wangige Center", "Upperhill Central",
                   "Distance: 4.2 km &middot; Pod &rarr; Pod", href=f("j1-02"))
-       + pricer(100, size="M", full=("XL",), scan_href=f("j1-04")))
+       + pricer(100, size="M", full=("XL",), scan_href=f("j1-04"))
+       + whats_inside("gd1"))
   + footer(btn("Next: Receiver &amp; pay", f("j1-05"), icon="arrow")))
 
 # ── j1-05 · details and pay, before anyone knows who you are ────────────────

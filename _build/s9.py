@@ -278,6 +278,7 @@ screen("j9-11", "Check price",
             ends("At their Pod", "At their door", "At their Pod")
             + '<div style="margin-top:10px">%s</div>' % field("Where to", "ct", "Upperhill Central")))
        + '<div style="margin-top:14px">%s</div>' % pricer(100, size="M")
+       + whats_inside("gd3")
        + '<p class="tiny" style="margin:12px 0 0">Nothing is reserved and nobody is told. The price locks '
          'only at booking.</p>')
   + footer(btn("Send this parcel", f("j1-02"), icon="arrow")))

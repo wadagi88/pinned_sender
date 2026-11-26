@@ -52,7 +52,8 @@ screen("j2-03", "Size and speed",
          'No bay to fit &mdash; a runner carries it the whole way, so every size is available.'
          '</span></div>' % ico("check", "width:16px;color:#5B7A18")
        + '<div style="margin-top:14px">%s</div>'
-         % pricer(463, size="S", sub_extra=" &middot; door uplift included"))
+         % pricer(463, size="S", sub_extra=" &middot; door uplift included")
+       + whats_inside("gd2"))
   + footer(btn("Next: Receiver &amp; pay", f("j2-04"), icon="arrow")))
 
 # ── j2-04 ────────────────────────────────────────────────────────────────────
